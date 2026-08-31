@@ -1,0 +1,15 @@
+# Climb ACT
+
+> Climb Higher.
+> ACT Bolder.
+
+I wanted test prep that does not feel like homework, so I made practice into a climb: a mountain, a streak, no email required to try. Always free for students. MIT licensed.
+
+Use official ACT practice first. Then climb here about 15 minutes a day. Then official practice again. Not affiliated with ACT Education Corp. Not a replacement.
+
+- Live: https://climb-higher.github.io/climb-act/
+- Source (MIT): https://github.com/climb-higher/climb-act
+- Pledge (students never pay): https://climb-higher.github.io/climb-act/pledge.html
+- Privacy: https://climb-higher.github.io/climb-act/privacy.html
+
+ACT® is a trademark of ACT Education Corp., which is not affiliated with, and does not endorse, this product/site.
