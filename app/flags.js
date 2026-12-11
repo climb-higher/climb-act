@@ -9,5 +9,6 @@ window.CLIMB_FLAGS = window.CLIMB_FLAGS || {
   FRIENDS: false,
   QUARANTINE: true,
   STUDY_GUIDE_V2: true,
-  TEST_NAV: true
+  // Previous, flag, and the review grid are not built. Leave this off.
+  TEST_NAV: false
 };
