@@ -45,7 +45,7 @@ const held = new Set([
 
 for (const q of prepared.enabled) {
   if (held.has(q.id) || /^(?:read|eng|sci)-form-/.test(q.id)) err(q.id + " is enabled but should be quarantined");
-  if (q.sec === "reading" && /coordinator/i.test(q.passage || "")) err(q.id + " template story is enabled");
+  if (q.sec === "reading" && bank.templateStory.test(q.passage || "")) err(q.id + " template story is enabled");
   if ((q.type || "mc") !== "mc") err(q.id + " is not a four-choice item");
   const opts = q.options || [];
   if (opts.length !== 4) err(q.id + " has " + opts.length + " choices");

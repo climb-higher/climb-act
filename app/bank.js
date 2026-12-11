@@ -25,6 +25,8 @@
 
   // Figure descriptions with no question after them. 102620, 102629, and 102631
   // still ask a question after the figure text, so they stay in the bank.
+  var TEMPLATE_STORY = /project coordinator/i;
+
   var NAEP_MISSING = {
     "naep-mat-12-2024-102610": 1,
     "naep-mat-12-2024-102611": 1,
@@ -152,7 +154,7 @@
     if (quarantineOn) {
       if (NAEP_MISSING[q.id]) return "quarantined";
       if (/^(?:read-form|eng-form|sci-form)-/.test(q.id || "")) return "quarantined";
-      if (q.sec === "reading" && /coordinator/i.test(q.passage || "")) return "review-only";
+      if (q.sec === "reading" && TEMPLATE_STORY.test(q.passage || "")) return "review-only";
     }
     if (q.status === "draft" || q.status === "quarantined" || q.status === "review-only" || q.status === "enabled") return q.status;
     return "enabled";
@@ -380,6 +382,7 @@
     fmtDuration: fmtDuration,
     sectionTotals: sectionTotals,
     badLicense: badLicense,
-    passageUnits: passageUnits
+    passageUnits: passageUnits,
+    templateStory: TEMPLATE_STORY
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);
