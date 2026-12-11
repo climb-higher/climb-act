@@ -1006,7 +1006,7 @@ function viewSession(){
   var s=state.session, q=curQ();
   var pct=Math.round(s.i/s.queue.length*100);
   var head='<div class="qtop"><span class="link" data-act="quitSession">✕ Exit</span>'
-    +'<span class="mono tiny muted">Drill · '+s.queue.length+' questions'+(s.timed?' · timed':' · untimed')+' · '+(s.i+1)+' / '+s.queue.length+'</span>'
+    +'<span class="mono tiny muted">Drill · '+qCount(s.queue.length)+(s.timed?' · timed':' · untimed')+' · '+(s.i+1)+' / '+s.queue.length+'</span>'
     +(s.timed?'<span class="mono combo" id="timerLabel">00:00</span>':(s.combo>1?'<span class="combo">🔥 '+s.combo+'x</span>':'<span class="tiny muted">'+SKILLS[q.skill].name+'</span>'))
     +'</div><div class="qbar"><i style="width:'+pct+'%"></i></div>';
   var bodyInner;

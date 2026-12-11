@@ -25,6 +25,7 @@ if (!html.includes('FLAGS.FRIENDS || a.id!=="friendly"')) fail("Rope Team still 
 if (!html.includes("FLAGS.QUARANTINE!==false")) fail("Quiz Lab always says quadratics are off");
 if (!html.includes("Optional Writing is 1 essay in 40 minutes")) fail("timing practice never mentions the essay");
 if (!html.includes('phase==="question"||phase==="secInterstitial"')) fail("Not now still confirms before a section starts");
+if (html.includes("s.queue.length+' questions'")) fail("a one-question drill header still says questions");
 
 const src = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].pop()[1];
 const start = src.indexOf("function scaledScoreNote(");
