@@ -1147,7 +1147,11 @@ function viewSummary(){
 }
 
 /* ----- Quiz Generator ----- */
-function genSkillsFor(sec){ return Object.keys(SKILLS).filter(function(k){ return SKILLS[k].sec===sec && GEN[k]; }); }
+function genSkillsFor(sec){
+  return Object.keys(SKILLS).filter(function(k){
+    return SKILLS[k].sec===sec && GEN[k] && BANKAPI.generatorAllowed(k);
+  });
+}
 function viewGenerator(){
   var g=state.genSetup||{sec:"math",skill:"lin-eq",count:10};
   var list=genSkillsFor(g.sec);
@@ -1156,7 +1160,7 @@ function viewGenerator(){
   var skillName=(g.skill&&SKILLS[g.skill])?SKILLS[g.skill].name:"questions";
   var out='<div class="pad stack"><div class="eyebrow">Quiz Generator</div><h2>Endless practice</h2>'
     +'<div class="gen-hero"><div class="tiny" style="color:var(--accent2);font-weight:800;letter-spacing:.05em">FRESH EVERY TIME</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Run out of questions in a module? Pick a skill and a number, and the app builds brand-new questions on the spot — each with a worked explanation.</div></div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Pick a skill and a number, and the app builds new questions on the spot, each with a worked explanation. Quadratics stay off until that generator is cleared.</div></div>'
     +'<div class="dom-label">1 · Section</div>'
     +'<div class="seg"><div class="opt-pill '+(g.sec==="english"?"sel":"")+'" data-act="genSec" data-arg="english">📝 English</div>'
       +'<div class="opt-pill '+(g.sec==="math"?"sel":"")+'" data-act="genSec" data-arg="math">🧮 Math</div>'
@@ -1176,9 +1180,10 @@ function viewGenerator(){
   return out;
 }
 function startGenSession(skill,count){
-  var gen=GEN[skill]; if(!gen || !SKILLS[skill]){ toast("🎲","Not available yet","This skill doesn't have a generator."); return; }
+  var make=(window.ASCEND_GEN&&window.ASCEND_GEN.make)||null;
+  if(!make || !SKILLS[skill] || !BANKAPI.generatorAllowed(skill)){ toast("🎲","Not available","This generator is turned off."); return; }
   var ids=[], map={};
-  for(var i=0;i<count;i++){ var q=null; try{ q=gen(); }catch(e){ q=null; } if(!q)continue;
+  for(var i=0;i<count;i++){ var q=null; try{ q=make(skill); }catch(e){ q=null; } if(!q)continue;
     q.id="gen_"+i+"_"+Math.floor(Math.random()*1e7); q.skill=skill; q.sec=SKILLS[skill].sec; q.gen=true;
     ids.push(q.id); map[q.id]=q; }
   if(!ids.length){ toast("🎲","Try again","Couldn't generate right now — please retry."); return; }
