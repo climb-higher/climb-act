@@ -81,4 +81,32 @@ if (leaked || held.make("quadratics") !== null) {
   process.exit(1);
 }
 console.log("quadratics: held out of nonlinear-func and make() while QUARANTINE is on");
-console.log("generators: quadratic checks ok");
+
+const rows = open.svaRows;
+if (!Array.isArray(rows) || rows.length !== 20) {
+  console.error("expected 20 SVA rows, got", rows && rows.length);
+  process.exit(1);
+}
+const lines = [];
+for (const row of rows) {
+  lines.push(open.svaLine(row, "is"));
+  lines.push(open.svaLine(row, "are"));
+}
+const blob = lines.join("\n");
+for (const phrase of ["a laptop", "gone by noon"]) {
+  if (blob.includes(phrase)) {
+    console.error("SVA still contains", phrase);
+    process.exit(1);
+  }
+}
+if (!blob.includes("Each of the students is assigned to the robotics lab.")) {
+  console.error("missing robotics-lab sentence");
+  process.exit(1);
+}
+if (!blob.includes("The bowl of ripe strawberries is on the counter.")) {
+  console.error("missing strawberries sentence");
+  process.exit(1);
+}
+console.log("SVA preview (20 rows × is/are):");
+console.log(blob);
+console.log("generators: ok");
