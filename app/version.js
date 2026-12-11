@@ -1,7 +1,7 @@
 /*
-  Climb ACT content version. Bump CONTENT_VERSION whenever app/data.js or
-  app/starter-data.js changes so the service worker cache name changes with them.
+  Climb ACT content version. Bump CONTENT_VERSION when a file in the service
+  worker asset list changes so the cache name changes with it.
 */
-var CONTENT_VERSION = "2026.12.12.7";
+var CONTENT_VERSION = "2026.12.12.8";
 if (typeof self !== "undefined") self.CONTENT_VERSION = CONTENT_VERSION;
 if (typeof window !== "undefined") window.CONTENT_VERSION = CONTENT_VERSION;

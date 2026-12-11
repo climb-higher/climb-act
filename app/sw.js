@@ -6,6 +6,13 @@ var ASSETS = ["./", "./index.html", "./data.js", "./starter-data.js", "./bank.js
               "./manifest.webmanifest", "./privacy.html", "./terms.html", "./pledge.html",
               "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
+function offlineFallback(req){
+  return caches.match(req).then(function(cached){
+    if(cached) return cached;
+    if(req.mode==="navigate") return caches.match("./index.html");
+    return Promise.reject(new Error("offline"));
+  });
+}
 function networkFirst(req){
   return fetch(req).then(function(resp){
     if(resp && resp.status===200 && resp.type==="basic"){
@@ -13,12 +20,10 @@ function networkFirst(req){
       caches.open(CACHE).then(function(c){ c.put(req, copy); });
     }
     return resp;
-  }).catch(function(){
-    return caches.match(req).then(function(cached){ return cached || caches.match("./index.html"); });
-  });
+  }).catch(function(){ return offlineFallback(req); });
 }
 function isFresh(url){
-  return /\/(?:data|starter-data|version|bank|flags)\.js(?:\?|$)/.test(url)
+  return /\/(?:data|starter-data|version|bank|flags|generators|config)\.js(?:\?|$)/.test(url)
     || /\/(?:index|credits)\.html(?:\?|$)/.test(url);
 }
 
@@ -44,7 +49,7 @@ self.addEventListener("fetch", function(e){
       return fetch(e.request).then(function(resp){
         if(resp && resp.status===200 && resp.type==="basic"){ var copy=resp.clone(); caches.open(CACHE).then(function(c){ c.put(e.request, copy); }); }
         return resp;
-      }).catch(function(){ return caches.match("./index.html"); });
+      }).catch(function(){ return offlineFallback(e.request); });
     })
   );
 });
