@@ -400,6 +400,8 @@
 <script src="flags.js"></script>
 <script src="version.js"></script>
 <script src="data.js"></script>
+<script src="starter-data.js"></script>
+<script src="bank.js"></script>
 <script src="generators.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -416,8 +418,15 @@
 /* ---------- Skill taxonomy (Section > Domain > Skill) ---------- */
 /* Content comes from data.js (window.ASCEND_DATA) — add or swap questions there. */
 var D = window.ASCEND_DATA || {skills:{},sections:{},questions:[]};
-var SKILLS = D.skills, SECTIONS = D.sections, Q = D.questions, LESSONS = D.lessons || [];
-var QBY = {}; Q.forEach(function(q){ (QBY[q.skill]=QBY[q.skill]||[]).push(q); });
+var FLAGS = window.CLIMB_FLAGS || {};
+var BANKAPI = window.CLIMB_BANK;
+var BANK = BANKAPI.prepare(D, window.CLIMB_STARTER || {passages:[],items:[]}, FLAGS);
+var SKILLS = D.skills, SECTIONS = D.sections, LESSONS = D.lessons || [];
+var PASSAGES = BANK.passages;
+var Q = BANK.enabled;                 // practice and full sections use this list only
+var QBY = BANK.bySkill;
+function findQ(id){ return BANK.byId[id] || null; }
+function itemAllowed(q, route){ return BANKAPI.itemAllowed(q, route); }
 var GEN = (window.ASCEND_GEN && window.ASCEND_GEN.gens) || {};   // procedural question generators
 
 /* ---------- Achievements ---------- */
@@ -679,7 +688,39 @@ function mathfmt(t){
   t=t.replace(/\\([A-Za-z]+)/g,"$1");
   return t;
 }
-function nl(s){ return mathfmt(esc(String(s))).replace(/\[Image:\s*([^\]]+)\]/g, '<img src="$1" alt="" style="max-width:100%;border-radius:10px;margin:8px 0">').replace(/\n/g,"<br>"); }
+function nl(s, activeAnchor){
+  s=String(s==null?"":s);
+  var imgs=[], unders=[];
+  s=s.replace(/\[Image:\s*([^\]|]+?)(?:\s*\|\s*([^\]]+))?\]/g, function(_, src, alt){
+    var a=(alt&&String(alt).trim())||"Figure accompanying this question";
+    imgs.push('<img src="'+esc(String(src).trim())+'" alt="'+esc(a)+'" style="max-width:100%;border-radius:10px;margin:8px 0">');
+    return "\u0001IMG"+(imgs.length-1)+"\u0001";
+  });
+  s=s.replace(/\[\[(\d+)\|([\s\S]*?)\]\]/g, function(_, n, inner){
+    var on=activeAnchor!=null && String(activeAnchor)===String(n);
+    unders.push('<u class="qmark'+(on?" u-on":"")+'" data-q="'+n+'">'+esc(inner)+'</u>');
+    return "\u0001U"+(unders.length-1)+"\u0001";
+  });
+  var html=mathfmt(esc(s)).replace(/\n/g,"<br>");
+  html=html.replace(/\u0001IMG(\d+)\u0001/g, function(_, i){ return imgs[+i]; });
+  html=html.replace(/\u0001U(\d+)\u0001/g, function(_, i){ return unders[+i]; });
+  return html;
+}
+function passageParts(q){
+  if(!q) return null;
+  if(q.passageId && PASSAGES[q.passageId]){
+    var p=PASSAGES[q.passageId];
+    return {headnote:p.headnote||"", text:p.text||"", anchor:q.anchor!=null?q.anchor:null};
+  }
+  if(q.passage) return {headnote:"", text:q.passage, anchor:null};
+  return null;
+}
+function passageHtml(q){
+  var p=passageParts(q);
+  if(!p || !p.text) return "";
+  var head=p.headnote?'<div class="tiny muted" style="margin-bottom:8px">'+esc(p.headnote)+'</div>':'';
+  return '<div class="passage">'+head+nl(p.text, p.anchor)+'</div>';
+}
 function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
 function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function ydayStr(){ var d=new Date(Date.now()-864e5); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
@@ -719,6 +760,7 @@ function siteFooter(){
       +'<a href="privacy.html">Privacy</a>'
       +'<a href="terms.html">Terms</a>'
       +'<a href="pledge.html">Students never pay</a>'
+      +'<a href="credits.html">Sources</a>'
     +'</div>'
     +'<p class="legal-open">Unofficial items from Enhanced ACT-Style OER Question Bank v1.0.0 (CC BY 4.0; some NAEP public domain). Not official ACT items.</p>'
     +'</footer>';
@@ -944,6 +986,7 @@ function startSession(opts){
   if(opts.skill) pool=(QBY[opts.skill]||[]).slice();
   else if(opts.sec) pool=Q.filter(function(q){return q.sec===opts.sec;});
   else pool=Q.slice();
+  pool=pool.filter(function(q){ return itemAllowed(q,"practice"); });
   pool=shuffle(pool);
   var size=Math.min(opts.size||5, pool.length);
   var queue=pool.slice(0,size).map(function(q){return q.id;});
@@ -957,7 +1000,7 @@ var timerH=null;
 function startTimer(){ stopTimer(); timerH=setInterval(function(){ var el=document.getElementById("timerLabel"); if(el&&state.session){ var s=Math.floor((Date.now()-state.session.start)/1000); el.textContent=("0"+Math.floor(s/60)).slice(-2)+":"+("0"+(s%60)).slice(-2); } },1000); }
 function stopTimer(){ if(timerH){ clearInterval(timerH); timerH=null; } }
 
-function curQ(){ var s=state.session, id=s.queue[s.i]; return (s.genMap&&s.genMap[id]) || Q.find(function(q){return q.id===id;}); }
+function curQ(){ var s=state.session, id=s.queue[s.i]; return (s.genMap&&s.genMap[id]) || findQ(id); }
 function viewSession(){
   var s=state.session, q=curQ();
   var pct=Math.round(s.i/s.queue.length*100);
@@ -968,7 +1011,7 @@ function viewSession(){
   var bodyInner;
   if(!s.answered){
     bodyInner='<div class="pad stack">'
-      +(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')
+      +passageHtml(q)
       +'<div class="stem">'+nl(q.stem)+'</div>';
     if(q.type==="grid"){
       bodyInner+='<div class="field"><label class="muted tiny">Enter your answer</label>'
@@ -1001,7 +1044,7 @@ function viewFeedback(q){
     : '<div class="feedback no"><h3 style="color:var(--bad)">Not quite — here\'s why</h3><p>'+nl(q.exp)+'</p></div>';
   var last=s.i>=s.queue.length-1;
   return '<div class="pad stack '+(r.correct?"":"shake")+'">'
-    +(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')
+    +passageHtml(q)
     +'<div class="stem">'+nl(q.stem)+'</div>'
     +opts+fb
     +'<button class="btn" data-act="nextQ">'+(last?"See summary →":"Continue →")+'</button>'
@@ -1150,11 +1193,18 @@ function viewReview(){
   var out='<div class="pad stack"><div class="between"><h2>📓 Review</h2><span class="muted tiny">'+state.missed.length+' to review</span></div>'
     +'<p class="muted tiny">Questions you missed, with the correct answer and why. Master them to clear them.</p>';
   state.missed.forEach(function(m){
-    var q=Q.find(function(x){return x.id===m.id;}); if(!q)return;
+    var q=findQ(m.id);
+    if(!q || !itemAllowed(q,"review")){
+      out+='<div class="card stack"><p class="muted tiny">A saved item was removed from practice.</p>'
+        +'<button class="btn ghost small" data-act="clearMiss" data-arg="'+esc(m.id)+'">Dismiss</button></div>';
+      return;
+    }
     var ansTxt = q.type==="grid" ? q.correct : (q.options.find(function(o){return o.k===q.correct;})||{}).t;
+    var reviewNote = q.status==="review-only" ? '<div class="tiny muted">Review only. This story is not used in new drills or timing practice.</div>' : '';
     out+='<div class="card stack">'
       +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+SKILLS[q.skill].name+'</div>'
-      +(q.passage?'<div class="passage tiny">'+nl(q.passage)+'</div>':'')
+      +reviewNote
+      +passageHtml(q)
       +'<div style="font-weight:600">'+nl(q.stem)+'</div>'
       +'<div class="opt correct"><span class="key">✓</span><span>'+nl(ansTxt)+'</span></div>'
       +'<div class="feedback ok"><p>'+nl(q.exp)+'</p></div>'
@@ -1273,8 +1323,8 @@ function sherpa(t){
   var weak=weakestSkill();
   function has(){ for(var i=0;i<arguments.length;i++){ if(q.indexOf(arguments[i])>=0)return true; } return false; }
   if(has("last","miss","explain that","why was","that question") && state.missed.length){
-    var mq=Q.find(function(x){return x.id===state.missed[0].id;});
-    if(mq) return "Sure — on that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp)+" Want a similar one to try?";
+    var mq=findQ(state.missed[0].id);
+    if(mq && itemAllowed(mq,"review")) return "Sure — on that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp)+" Want a similar one to try?";
   }
   if(has("study next","what should i","weak","improve","focus")){
     return weak ? "Right now your lowest mastery is <b>"+esc(SKILLS[weak].name)+"</b> ("+Math.round(state.mastery[weak])+"%). I'd spend your next climb there — small, focused sets beat marathon cramming. Open the <b>Learn</b> tab and pick that module." : "Practice a module in the <b>Learn</b> tab and I'll spot your weakest skill from the results.";
@@ -1472,12 +1522,12 @@ function actSectionScore(correct,total){ var acc=total?correct/total:0; return M
 function actSectionsFor(t){ return ACT_SECTIONS.filter(function(s){ return !s.optional || !t || t.includeScience!==false; }); }
 function actSecDef(id){ for(var i=0;i<ACT_SECTIONS.length;i++){ if(ACT_SECTIONS[i].id===id) return ACT_SECTIONS[i]; } return ACT_SECTIONS[0]; }
 function actSecLimit(id){ return (actSecDef(id).min||40)*60; }
-function tPool(sec){ return Q.filter(function(q){ return q.sec===sec; }); }
+function tPool(sec){ return Q.filter(function(q){ return q.sec===sec && itemAllowed(q,"test"); }); }
 function buildSectionQueue(sec,n){
   var pool=shuffle(tPool(sec)), need=n||actSecDef(sec).n;
   return pool.slice(0,Math.min(need,pool.length)).map(function(q){return q.id;});
 }
-function testCurQ(){ return Q.find(function(q){return q.id===state.test.queue[state.test.qi];}); }
+function testCurQ(){ return findQ(state.test.queue[state.test.qi]); }
 function startFullTest(){
   state.test={ phase:"intro", includeScience:true, si:0, section:"english", queue:[], qi:0, selected:null, answers:[], secScores:{}, xp:0, start:Date.now(), secStart:Date.now() };
   stopTimer(); state.screen="test"; save(); render();
@@ -1495,7 +1545,7 @@ function beginTest(){
 }
 function timeUpSection(){
   var t=state.test; if(!t)return;
-  for(var i=t.qi;i<t.queue.length;i++){ var q=Q.find(function(x){return x.id===t.queue[i];}); if(q) t.answers.push({id:q.id,given:null,correct:false,sec:q.sec}); }
+  for(var i=t.qi;i<t.queue.length;i++){ var q=findQ(t.queue[i]); if(q) t.answers.push({id:q.id,given:null,correct:false,sec:q.sec}); }
   stopTimer(); toast("⏰","Time's up","Section time expired — moving on."); finishSection();
 }
 function applyTestScoring(q,correct){
@@ -1599,7 +1649,7 @@ function viewTest(){
   var head='<div class="qtop"><span class="link" data-act="quitTest">✕ Exit</span>'
     +'<span class="tiny muted">'+actSecDef(t.section).name+' · '+(t.qi+1)+'/'+t.queue.length+'</span>'
     +'<span class="mono combo" id="testTimer"'+(rem0<=300?' style="color:var(--bad)"':'')+'>'+fmtClock(rem0)+'</span></div><div class="qbar"><i style="width:'+pct+'%"></i></div>';
-  var body='<div class="pad stack">'+(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')+'<div class="stem">'+nl(q.stem)+'</div>';
+  var body='<div class="pad stack">'+passageHtml(q)+'<div class="stem">'+nl(q.stem)+'</div>';
   if(q.type==="grid"){
     body+='<div class="field"><label class="muted tiny">Enter your answer</label><input id="tgrid" type="text" inputmode="decimal" placeholder="Type a number" autocomplete="off" data-enter="testNext"></div>';
   } else {
@@ -1812,7 +1862,7 @@ var ACTIONS={
   quitSession:function(){ stopTimer(); state.session=null; state.screen="home"; save(); render(); },
   askTutorQ:function(){ var q=curQ(); state.tutor.push({who:"me",text:"Explain this question"});
     state.tutor.push({who:"bot",text:"On this <b>"+esc(SKILLS[q.skill].name)+"</b> item: "+nl(q.exp)}); state.screen="tutor"; save(); render(); },
-  retryOne:function(id){ var q=Q.find(function(x){return x.id===id;}); if(!q)return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
+  retryOne:function(id){ var q=findQ(id); if(!itemAllowed(q,"retry")) return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
   clearMiss:function(id){ state.missed=state.missed.filter(function(m){return m.id!==id;}); save(); render(); },
   addFriend:function(){ var u=(val("friendInput")||"").trim().replace(/^@/,""); if(!u)return;
     if(u.toLowerCase()===(state.profile.username||"").toLowerCase()){ toast("🙂","That's you!","Add a friend's username."); return; }
