@@ -477,7 +477,7 @@ function defaultState(){
     genSetup:{sec:"math",skill:"lin-eq",count:10},
     achievements:{},
     friends:[],   // new accounts start with no friends — add people by username in the Friends tab
-    tutor:[{who:"bot",text:"Hi! I'm <b>Sherpa</b>, your AI study guide. Ask me anything about the ACT — a concept, a strategy, or 'what should I study next?'"}],
+    tutor:[{who:"bot",text:"Hi! I'm <b>Sherpa</b>, the study guide. I can explain section timing, pacing, how the real 1–36 scale works, and a short list of skills: commas, transitions, slope, percent, and quadratics. I can't answer questions outside that list."}],
     settings:{reducedMotion:false},
     session:null, lastResult:null
   };
@@ -776,7 +776,7 @@ function resourcesCard(afterTest){
 function chrome(body, tab){ return siteHeader(tab)+'<div class="container">'+body+'</div>'+siteFooter(); }
 function siteHeader(tab){
   var L=levelFromXp(state.xp);
-  var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Tutor"],["profile","Dashboard"]];
+  var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Study guide"],["profile","Dashboard"]];
   var nav=items.map(function(x){ return '<button class="navlink'+(tab===x[0]?" on":"")+'" data-act="go" data-arg="'+x[0]+'">'+x[1]+'</button>'; }).join("");
   return '<header class="site-header"><div class="hwrap">'
     +'<div class="brand" data-act="go" data-arg="home"><span class="logo">⛰️</span><span class="wordmark">Climb ACT</span></div>'
@@ -1303,13 +1303,13 @@ function viewTutor(){
   return '<div class="pad stack">'
     +'<div class="between" style="align-items:flex-start">'
       +'<div class="tutor-hero"><div class="tutor-ava">🧭</div>'
-        +'<div><div class="eyebrow">AI Tutor</div><h2 style="margin:0;line-height:1.05">Sherpa</h2>'
-        +'<div class="muted tiny" style="margin-top:3px">Ask about a concept, a strategy, or what to study next.</div></div></div>'
+        +'<div><div class="eyebrow">Study guide</div><h2 style="margin:0;line-height:1.05">Sherpa</h2>'
+        +'<div class="muted tiny" style="margin-top:3px">Timing, pacing, scoring, and a few skills. Not a general tutor.</div></div></div>'
       +(state.tutor.length>1?'<button class="btn ghost small" style="width:auto;padding:7px 11px;flex:none" data-act="clearTutor">Clear</button>':'')
     +'</div>'
     +'<div class="chatbox" style="margin-top:0"><div class="chat" id="chat">'+msgs+'</div>'
     +'<div class="suggest">'+sugg.map(function(s){return '<span class="sg" data-act="tutorSug" data-arg="'+esc(s).replace(/"/g,"&quot;")+'">'+esc(s)+'</span>';}).join("")+'</div>'
-    +'<div class="composer"><input id="tutorInput" type="text" placeholder="Ask Sherpa anything…" autocomplete="off" data-enter="tutorSend"><button class="btn small" style="width:auto" data-act="tutorSend">Send</button></div></div>'
+    +'<div class="composer"><input id="tutorInput" type="text" placeholder="Ask about timing or a listed skill…" autocomplete="off" data-enter="tutorSend"><button class="btn small" style="width:auto" data-act="tutorSend">Send</button></div></div>'
     +'</div>';
 }
 function tutorSend(text){
@@ -1320,57 +1320,57 @@ function tutorSend(text){
   save(); render();
 }
 function sherpa(t){
-  var q=t.toLowerCase();
+  var q=String(t||"");
   var weak=weakestSkill();
-  function has(){ for(var i=0;i<arguments.length;i++){ if(q.indexOf(arguments[i])>=0)return true; } return false; }
-  if(has("last","miss","explain that","why was","that question") && state.missed.length){
+  function word(s){ return new RegExp("(?:^|[^a-z0-9])"+s+"(?:[^a-z0-9]|$)","i").test(q); }
+  function any(list){ for(var i=0;i<list.length;i++){ if(word(list[i])) return true; } return false; }
+  function pace(id){ var s=actSecDef(id); return Math.round(s.min*60/s.present); }
+  function facts(id){
+    var s=actSecDef(id);
+    return "<b>"+s.name+"</b> is "+s.present+" questions in "+s.min+" minutes, about "+pace(id)+" seconds each"+(s.optional?". It is optional, and it is not part of the composite":"")+".";
+  }
+  var scope="I can only help with section timing, pacing, how the real 1–36 scale works, what to study next, and these skills: commas, transitions, slope, percent, and quadratics.";
+  if(any(["miss","missed"]) && state.missed.length){
     var mq=findQ(state.missed[0].id);
-    if(mq && itemAllowed(mq,"review")) return "Sure — on that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp)+" Want a similar one to try?";
+    if(mq && itemAllowed(mq,"review")) return "On that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp);
   }
-  if(has("study next","what should i","weak","improve","focus")){
-    return weak ? "Right now your lowest mastery is <b>"+esc(SKILLS[weak].name)+"</b> ("+Math.round(state.mastery[weak])+"%). I'd spend your next climb there — small, focused sets beat marathon cramming. Open the <b>Learn</b> tab and pick that module." : "Practice a module in the <b>Learn</b> tab and I'll spot your weakest skill from the results.";
+  if(any(["quadratic","factor","parabola"])){
+    return "For quadratics: try to <b>factor</b> first (two numbers that multiply to the constant and add to the middle term). If it will not factor cleanly, use the quadratic formula. The sum of the roots is −b/a and the product is c/a.";
   }
-  if(has("scored","scoring","how is the act","out of","36","composite")){
-    return "The ACT is scored <b>1–36</b>. English, Math, Reading, and (if you take it) Science each get a 1–36. Your <b>composite</b> is the rounded average of English, Math, and Reading — Science is optional on the enhanced ACT and is not in the composite. Official practice lives on <b>ACT.org</b>.";
+  if(any(["slope","linear"])){
+    return "Slope = rise over run = (y₂ − y₁)/(x₂ − x₁). In y = mx + b, m is the slope and b is the y-intercept. Parallel lines share a slope. Perpendicular slopes are negative reciprocals.";
   }
-  if(has("science")){
-    return "The <b>Science</b> section is 34 questions in 40 minutes and is <b>optional</b> on the enhanced ACT. It is mostly about reading graphs, tables, and experiments — not memorizing facts. Your composite is English + Math + Reading only.";
+  if(any(["percent","discount"])){
+    return "Percent: of means multiply, and a 25% discount means you pay 75%. Percent change = (new − old) / old × 100.";
   }
-  if(has("math") && !has("no ")){
-    return "The <b>Math</b> section is 41 questions in 50 minutes, covering algebra, functions, geometry, statistics, and rates. A calculator is allowed. Biggest wins: master linear equations and know when to just plug in the answer choices.";
+  if(any(["comma","semicolon","punctuation","colon"])){
+    return "Two complete sentences need a period or a semicolon between them. A comma alone is a splice. Use a colon only after a complete sentence to introduce a list or an explanation.";
   }
-  if(has("reading")){
-    return "<b>Reading</b> is 27 questions in 40 minutes. Always find textual evidence before you pick. Want a drill on close reading or words in context?";
+  if(any(["transition","however","therefore"])){
+    return "Match the logic. Contrast: however or nonetheless. Cause: therefore or consequently. Addition: moreover. Example: for instance. Decide the relationship before you look at the choices.";
   }
-  if(has("writing","grammar","english")){
-    return "<b>English</b> is 40 questions in 35 minutes — punctuation, grammar, organization, and concision. Learn the comma/period boundary rules cold. Want a drill on transitions or punctuation?";
+  if(any(["science"])) return facts("science")+" It is mostly graphs, tables, and experiments.";
+  if(any(["math"])) return facts("math")+" A calculator is allowed. The reporting categories are number and quantity, algebra, functions, geometry, and statistics.";
+  if(any(["reading"])) return facts("reading")+" The four passage types are literary narrative, social science, humanities, and natural science. Use the passage, not outside knowledge.";
+  if(any(["english","grammar","writing"])) return facts("english")+" It covers conventions, production of writing, and knowledge of language.";
+  if(any(["pacing","time","slow","fast"])){
+    return "About "+pace("english")+" seconds per English question, "+pace("math")+" for Math, "+pace("reading")+" for Reading, and "+pace("science")+" for Science. There is no penalty for a wrong answer. Timing practice in this app uses those section lengths.";
   }
-  if(has("time","pacing","running out","too slow","fast")){
-    return "Pacing: English ~50 sec/question, Math ~73 sec, Reading ~90 sec, Science ~70 sec. Answer easy ones first and never leave a blank — there's no wrong-answer penalty. Take the <b>Full-Length Practice Test</b> to build the rhythm.";
+  if(any(["scoring","scored","composite","scale"])){
+    return "On the real ACT, each section is scaled from 1 to 36, and the composite is the rounded average of English, Math, and Reading. Science is optional and is not in the composite. "+esc(BANKAPI.FIELD_TEST_NOTE)+" This study guide does not turn your practice into a 1–36 prediction.";
   }
-  if(has("nervous","anxious","stress","scared","worried","panic")){
-    return "Totally normal. Two things that help: (1) take real timed practice so test day feels familiar, and (2) a slow 4-count breath before each module. Your streak shows you're putting in the work — trust it. 💪";
+  if(any(["study","weak","improve","focus","next"])){
+    return weak
+      ? "Your lowest mastery is <b>"+esc(SKILLS[weak].name)+"</b> ("+Math.round(state.mastery[weak])+"%). A short drill on that skill is the next step. Open Learn and pick it."
+      : "Open Learn and take a drill. I can name your lowest skill after you have some results.";
   }
-  if(has("quadratic","factor","parabola")){
-    return "For quadratics: try to <b>factor</b> first (find two numbers that multiply to the constant and add to the middle term). If it won't factor cleanly, use the quadratic formula. The sum of the roots is −b/a; the product is c/a — handy shortcuts.";
+  if(any(["nervous","anxious","stress","scared","worried","panic"])){
+    return "A timed section makes the length familiar, and a slow breath before the section helps. This guide cannot coach anything beyond the ACT topics listed below. "+scope;
   }
-  if(has("slope","linear")){
-    return "Slope = rise over run = (y₂ − y₁)/(x₂ − x₁). In y = mx + b, m is the slope and b is where the line crosses the y-axis. Parallel lines share a slope; perpendicular slopes are negative reciprocals.";
+  if(any(["hi","hey","hello","thanks","thank"])){
+    return "Hello. "+scope;
   }
-  if(has("percent","discount")){
-    return "Percent tricks: 'of' means multiply, and a 25% discount means you pay 75%. Percent change = (new − old)/old × 100. Turn the percent into a decimal and it's just multiplication.";
-  }
-  if(has("comma","semicolon","punctuation","colon")){
-    return "Boundary rule of thumb: two complete sentences need a period or semicolon between them — a comma alone is a splice. Use a colon only after a complete sentence to introduce a list or explanation.";
-  }
-  if(has("transition","however","therefore")){
-    return "Transitions: match the logic. Contrast → however/nonetheless; cause → therefore/consequently; addition → moreover; example → for instance. Cover the transition, decide the relationship yourself, then pick the word that fits.";
-  }
-  if(has("hi","hey","hello","yo ","sup")){
-    return "Hey! Ready to climb? Ask me about any ACT topic, or tap a suggestion below. If you're not sure where to start, ask 'what should I study next?'";
-  }
-  if(has("thank")){ return "Anytime! Now go bag a summit. 🏔️"; }
-  return "Great question. I can break down any ACT concept (quadratics, commas, transitions, percentages, science graphs…), give pacing and strategy tips, or tell you what to study next based on your mastery. Try one of the suggestions below, or ask about a specific topic.";
+  return scope;
 }
 
 /* ----- Profile ----- */
