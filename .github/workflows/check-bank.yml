@@ -25,4 +25,5 @@ jobs:
           node scripts/test-english-passage.mjs
           node scripts/test-credits-citation.mjs
           node scripts/test-mastery.mjs
+          node scripts/test-scaled-score.mjs
           node scripts/check-content-version.mjs

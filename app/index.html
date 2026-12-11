@@ -1755,6 +1755,10 @@ function viewTest(){
   body+='<button class="btn" data-act="testNext"'+(canNext?"":" disabled")+'>'+(last?"Finish test →":"Next →")+'</button></div>';
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
 }
+function scaledScoreNote(flagOn, sec){
+  if(!flagOn || !sec || sec.score==null) return "";
+  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+sec.score+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
+}
 function viewTestResults(){
   var r=state.lastTest;
   function bars(sec){
@@ -1769,7 +1773,7 @@ function viewTestResults(){
     if(!sec) return "";
     var shown=sec.presented!=null?sec.presented:sec.total;
     return '<div class="card" style="text-align:left"><div class="between"><b>'+label+'</b><span class="mono">'+sec.correct+' / '+shown+' ('+(sec.pct!=null?sec.pct:0)+'%)</span></div>'
-      +bars(sec)+'</div>';
+      +bars(sec)+scaledScoreNote(!!FLAGS.SCALED_SCORE, sec)+'</div>';
   }
   function skipLine(list){ return list.map(function(s){ return s.name+" ("+s.present+" Q · "+s.min+" min)"; }).join(", "); }
   var short=(r.skipped||[]).filter(function(s){ return s.why!=="aside"; });
@@ -1777,7 +1781,7 @@ function viewTestResults(){
   return '<div class="pad stack" style="min-height:88vh;max-width:600px;margin:0 auto">'
     +'<div class="center"><div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Timing practice results</div>'
     +'<h1 style="margin-top:4px">Correct out of the questions you saw</h1>'
-    +'<p class="muted">This is not a 1–36 ACT score.</p></div>'
+    +'<p class="muted">'+(FLAGS.SCALED_SCORE?"The number under each section is a practice conversion, 1 + 35 × accuracy. It is not an official ACT score.":"This is not a 1–36 ACT score.")+'</p></div>'
     +block("English", r.english)+block("Math", r.math)+block("Reading", r.reading)+block("Science", r.science)
     +(short.length?'<p class="tiny muted">Not included, because the bank cannot fill them yet: '+esc(skipLine(short))+'.</p>':'')
     +(aside.length?'<p class="tiny muted">Not in this sitting: '+esc(skipLine(aside))+'.</p>':'')
