@@ -1328,7 +1328,7 @@ function tutorSend(text){
 function sherpa(t){
   var q=String(t||"");
   var weak=weakestSkill();
-  function word(s){ return new RegExp("(?:^|[^a-z0-9])"+s+"(?:[^a-z0-9]|$)","i").test(q); }
+  function word(s){ return new RegExp("(?:^|[^a-z0-9])(?:"+s+")(?:[^a-z0-9]|$)","i").test(q); }
   function any(list){ for(var i=0;i<list.length;i++){ if(word(list[i])) return true; } return false; }
   function pace(id){ var s=actSecDef(id); return Math.round(s.min*60/s.present); }
   function facts(id){
@@ -1340,26 +1340,27 @@ function sherpa(t){
     var mq=findQ(state.missed[0].id);
     if(mq && itemAllowed(mq,"review")) return "On that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp);
   }
-  if(any(["quadratic","factor","parabola"])){
+  if(any(["quadratics?","factor","parabola"])){
     return "For quadratics: try to <b>factor</b> first (two numbers that multiply to the constant and add to the middle term). If it will not factor cleanly, use the quadratic formula. The sum of the roots is −b/a and the product is c/a.";
   }
   if(any(["slope","linear"])){
     return "Slope = rise over run = (y₂ − y₁)/(x₂ − x₁). In y = mx + b, m is the slope and b is the y-intercept. Parallel lines share a slope. Perpendicular slopes are negative reciprocals.";
   }
-  if(any(["percent","discount"])){
+  if(any(["percents?","percentages?","discount"])){
     return "Percent: of means multiply, and a 25% discount means you pay 75%. Percent change = (new − old) / old × 100.";
   }
-  if(any(["comma","semicolon","punctuation","colon"])){
+  if(any(["commas?","semicolon","punctuation","colon"])){
     return "Two complete sentences need a period or a semicolon between them. A comma alone is a splice. Use a colon only after a complete sentence to introduce a list or an explanation.";
   }
-  if(any(["transition","however","therefore"])){
+  if(any(["transitions?","however","therefore"])){
     return "Match the logic. Contrast: however or nonetheless. Cause: therefore or consequently. Addition: moreover. Example: for instance. Decide the relationship before you look at the choices.";
   }
   if(any(["science"])) return facts("science")+" It is mostly graphs, tables, and experiments.";
-  if(any(["math"])) return facts("math")+" A calculator is allowed. The reporting categories are number and quantity, algebra, functions, geometry, and statistics.";
+  if(any(["writing","essay"])) return "<b>Writing</b> is optional: 1 essay in 40 minutes. It is scored on its own and is not part of the English section or the composite. This app does not include the essay.";
+  if(any(["math"])) return facts("math")+" A calculator is allowed. The reporting categories are number and quantity, algebra, functions, geometry, statistics and probability, and integrating essential skills.";
   if(any(["reading"])) return facts("reading")+" The four passage types are literary narrative, social science, humanities, and natural science. Use the passage, not outside knowledge.";
-  if(any(["english","grammar","writing"])) return facts("english")+" It covers conventions, production of writing, and knowledge of language.";
-  if(any(["pacing","time","slow","fast"])){
+  if(any(["english","grammar"])) return facts("english")+" It covers conventions, production of writing, and knowledge of language.";
+  if(any(["pacing","timing","time","slow","fast"])){
     return "About "+pace("english")+" seconds per English question, "+pace("math")+" for Math, "+pace("reading")+" for Reading, and "+pace("science")+" for Science. There is no penalty for a wrong answer. Timing practice in this app uses those section lengths.";
   }
   if(any(["scoring","scored","composite","scale"])){

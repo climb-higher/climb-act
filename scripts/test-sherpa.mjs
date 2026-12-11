@@ -42,7 +42,16 @@ const cases = [
   ["pacing tips", /42 seconds/],
   ["pacing tips", /67 for Math/],
   ["comma splice", /semicolon/],
-  ["what should I study next", /Commas/]
+  ["what should I study next", /Commas/],
+  ["commas", /semicolon/],
+  ["transitions", /however/],
+  ["quadratics", /factor/],
+  ["timing", /42 seconds/],
+  ["percents", /Percent/],
+  ["percentages", /Percent/],
+  ["how is writing scored", /1 essay in 40 minutes/],
+  ["the essay", /not part of the English/],
+  ["math reporting categories", /integrating essential skills/]
 ];
 let failed = 0;
 for (const [ask, expect] of cases) {
@@ -51,6 +60,11 @@ for (const [ask, expect] of cases) {
     failed++;
     console.error("FAIL:", JSON.stringify(ask), "\n ", got);
   }
+}
+const writing = ctx.sherpa("writing");
+if (/50 questions/.test(writing)) {
+  failed++;
+  console.error("FAIL: writing was routed to English\n ", writing);
 }
 if (!html.includes(">Study guide<")) {
   failed++;
