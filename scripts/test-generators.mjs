@@ -56,6 +56,7 @@ for (let i = 0; i < 10000; i++) {
     q.options.length === 4 &&
     unique.size === 4 &&
     roots.length === 2 &&
+    roots[0] !== roots[1] &&
     poly &&
     sum === -poly.b &&
     prod === poly.c;
@@ -93,7 +94,12 @@ for (const row of rows) {
   lines.push(open.svaLine(row, "are"));
 }
 const blob = lines.join("\n");
-for (const phrase of ["a laptop", "gone by noon"]) {
+for (const phrase of [
+  "a laptop",
+  "gone by noon",
+  "The players on the winning team are from the coach.",
+  "The flock of geese is over the lake every autumn."
+]) {
   if (blob.includes(phrase)) {
     console.error("SVA still contains", phrase);
     process.exit(1);
@@ -101,6 +107,14 @@ for (const phrase of ["a laptop", "gone by noon"]) {
 }
 if (!blob.includes("Each of the students is assigned to the robotics lab.")) {
   console.error("missing robotics-lab sentence");
+  process.exit(1);
+}
+if (!blob.includes("The players on the winning team are waiting for instructions from the coach.")) {
+  console.error("missing coach sentence");
+  process.exit(1);
+}
+if (!blob.includes("The flock of geese is flying over the lake every autumn.")) {
+  console.error("missing geese sentence");
   process.exit(1);
 }
 if (!blob.includes("The bowl of ripe strawberries is on the counter.")) {

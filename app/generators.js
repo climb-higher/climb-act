@@ -69,7 +69,10 @@ function rootSet(label){
   return nums.join(",");
 }
 G["quadratics"]=function(){
-  var r1=nz(-6,6), r2=nz(-6,6), p=-(r1+r2), q=r1*r2;
+  var r1=nz(-6,6), r2=nz(-6,6), guard=0;
+  while(r1===r2 && guard<40){ r2=nz(-6,6); guard++; }
+  if(r1===r2) r2 = r1 > 0 ? -r1 : 1;
+  var p=-(r1+r2), q=r1*r2;
   var stem="What are the solutions to x²"+polyTerm(p,"x")+polyTerm(q,"")+" = 0?";
   var exp="Factor: (x"+fmtAdd(-r1)+")(x"+fmtAdd(-r2)+") = 0, so x = "+r1+" or x = "+r2+".";
   var correct=quadLabel(r1,r2);
@@ -229,11 +232,11 @@ G["boundaries"]=function(){
 
 var SVA=[
  {head:"The box of old photographs", num:"s", tail:"in the attic"},
- {head:"The players on the winning team", num:"p", tail:"from the coach"},
+ {head:"The players on the winning team", num:"p", tail:"waiting for instructions from the coach"},
  {head:"The list of required materials", num:"s", tail:"on the syllabus"},
  {head:"The results of the survey", num:"p", tail:"surprising to the researchers"},
  {head:"Each of the students", num:"s", tail:"assigned to the robotics lab"},
- {head:"The flock of geese", num:"s", tail:"over the lake every autumn"},
+ {head:"The flock of geese", num:"s", tail:"flying over the lake every autumn"},
  {head:"The cabinets in the new kitchen", num:"p", tail:"a soft grey"},
  {head:"The bouquet of roses", num:"s", tail:"on the table"},
  {head:"The engineers on the project", num:"p", tail:"reviewing the final design"},
