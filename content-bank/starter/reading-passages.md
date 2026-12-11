@@ -69,7 +69,7 @@ The child gives a long sigh a minute later when a company of shouting cat-birds 
 - C) Storm clouds gathering in the west
 - D) White sails of ships out at sea
 
-**8.** In the last two paragraphs, the narration shifts to the present tense and speaks to Sylvia directly ('Now look down again, Sylvia'). The main effect of this shift is to:
+**8.** Near the end, the narration shifts into the present tense and, for a moment, speaks to Sylvia directly ('Now look down again, Sylvia'). The main effect of this shift is to:
 
 - A) reveal that the climb was only a dream.
 - B) create a sense of immediacy, as though the reader is watching the moment alongside her.

@@ -27,4 +27,5 @@ jobs:
           node scripts/test-mastery.mjs
           node scripts/test-scaled-score.mjs
           node scripts/test-sw.mjs
+          node scripts/test-copy.mjs
           node scripts/check-content-version.mjs

@@ -8,7 +8,7 @@
 
   var OFFICIAL_PRACTICE_URL = "https://www.act.org/content/act/en/products-and-services/the-act/test-preparation/free-act-test-prep.html";
   var FULL_TEST_TITLE = "Full-length timing practice (beta)";
-  var FIELD_TEST_NOTE = "On the real ACT, about 1 in 6 questions in each section are unscored field-test questions you can't spot (English 10 of 50, Math 4 of 45, Reading 9 of 36, Science 6 of 40). We score every question you answer, and this is not a 1–36 ACT score.";
+  var FIELD_TEST_NOTE = "On the real ACT, about 1 in 6 questions overall are unscored field-test questions you can't spot (English 10 of 50, Math 4 of 45, Reading 9 of 36, Science 6 of 40). We score every question shown, including blanks, and this is not a 1–36 ACT score.";
 
   var SECTIONS = [
     { id: "english", name: "English", ico: "📝", present: 50, scored: 40, min: 35, units: { passage: true, minUnit: 5 } },

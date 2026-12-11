@@ -885,7 +885,7 @@ function viewOnboarding(){
       +'<p class="muted">Turn practice into a climb. Every skill you master lifts you toward your summit.</p>'
       +'<div class="field" style="text-align:left"><label>What should we call you?</label>'
       +'<input id="i_name" type="text" placeholder="Your name" value="'+esc(p.name)+'" autocomplete="off"></div>'
-      +'<div class="field" style="text-align:left"><label>Pick a username (friends add you by this)</label>'
+      +'<div class="field" style="text-align:left"><label>Pick a username'+(FLAGS.FRIENDS?' (friends add you by this)':'')+'</label>'
       +'<input id="i_user" type="text" placeholder="e.g. trailrunner22" value="'+esc(p.username)+'" autocomplete="off"></div>'
       +'</div>';
   } else if(st===1){
@@ -1176,7 +1176,7 @@ function viewGenerator(){
   var skillName=(g.skill&&SKILLS[g.skill])?SKILLS[g.skill].name:"questions";
   var out='<div class="pad stack"><div class="eyebrow">Quiz Generator</div><h2>Endless practice</h2>'
     +'<div class="gen-hero"><div class="tiny" style="color:var(--accent2);font-weight:800;letter-spacing:.05em">FRESH EVERY TIME</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Pick a skill and a number, and the app builds new questions on the spot, each with a worked explanation. Quadratics stay off until that generator is cleared.</div></div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Pick a skill and a number, and the app builds new questions on the spot, each with a worked explanation.'+(FLAGS.QUARANTINE!==false?' Quadratics stay off until that generator is cleared.':'')+'</div></div>'
     +'<div class="dom-label">1 · Section</div>'
     +'<div class="seg"><div class="opt-pill '+(g.sec==="english"?"sel":"")+'" data-act="genSec" data-arg="english">📝 English</div>'
       +'<div class="opt-pill '+(g.sec==="math"?"sel":"")+'" data-act="genSec" data-arg="math">🧮 Math</div>'
@@ -1400,7 +1400,8 @@ function viewProfile(){
   var L=levelFromXp(state.xp), p=state.profile, ms=state.stats;
   function accOf(sec){ var x=(ms.sec&&ms.sec[sec])||{a:0,c:0}; return x.a?Math.round(x.c/x.a*100):0; }
   var eAcc=accOf("english"), mAcc=accOf("math"), rAcc=accOf("reading"), sAcc=accOf("science");
-  var unlocked=Object.keys(state.achievements).length;
+  var achList=ACH.filter(function(a){ return FLAGS.FRIENDS || a.id!=="friendly"; });
+  var achOn=achList.filter(function(a){ return state.achievements[a.id]; });
   var out='<div class="pad stack">'
     +'<div class="card soft"><div class="row">'
       +'<div class="pavatar" style="background:'+avatarBg()+'">'+p.climber+'</div>'
@@ -1425,8 +1426,8 @@ function viewProfile(){
       +'<div class="between" style="margin-top:12px"><span>📚 Reading</span><span class="mono">'+rAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+rAcc+'%"></i></div>'
       +'<div class="between" style="margin-top:12px"><span>🔬 Science</span><span class="mono">'+sAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+sAcc+'%"></i></div>'
     +'</div>'
-    +'<div class="between"><h3>🏅 Achievements</h3><span class="muted tiny">'+unlocked+'/'+ACH.length+'</span></div>'
-    +'<div class="ach-grid">'+ACH.map(function(a){
+    +'<div class="between"><h3>🏅 Achievements</h3><span class="muted tiny">'+achOn.length+'/'+achList.length+'</span></div>'
+    +'<div class="ach-grid">'+achList.map(function(a){
         var on=!!state.achievements[a.id];
         return '<div class="ach '+(on?"":"lock")+'"><div class="em">'+(on?a.em:"🔒")+'</div><div><b class="tiny">'+a.name+'</b><small>'+a.desc+'</small></div></div>';
       }).join("")+'</div>'
@@ -1455,7 +1456,7 @@ function viewEditProfile(){
     +'</div>'
     +'<div class="card stack">'
       +'<div class="field"><label>Name</label><input id="e_name" type="text" value="'+esc(e.name||"")+'" placeholder="Your name" autocomplete="off"></div>'
-      +'<div class="field"><label>Username <span class="muted tiny">(friends add you by this)</span></label><input id="e_user" type="text" value="'+esc(e.username||"")+'" placeholder="username" autocomplete="off"></div>'
+      +'<div class="field"><label>Username'+(FLAGS.FRIENDS?' <span class="muted tiny">(friends add you by this)</span>':'')+'</label><input id="e_user" type="text" value="'+esc(e.username||"")+'" placeholder="username" autocomplete="off"></div>'
       +'<div class="field"><label>Email</label><input id="e_email" type="email" value="'+esc(e.email||"")+'" placeholder="you@email.com" autocomplete="email"></div>'
       +'<div class="field"><label>Phone number</label><input id="e_phone" type="tel" value="'+esc(e.phone||"")+'" placeholder="(555) 123-4567" autocomplete="tel"></div>'
       +'<div class="field"><label>Saved practice note · <span class="muted" id="e_cur_val">'+e.currentScore+'</span></label><input id="e_cur" type="range" min="1" max="36" step="1" value="'+e.currentScore+'" style="width:100%" data-live="e_cur_val"></div>'
@@ -1704,7 +1705,7 @@ function viewTest(){
     return '<div class="pad stack center" style="min-height:90vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
       +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">'+esc(BANKAPI.FULL_TEST_TITLE)+'</div>'
       +'<h1 style="margin-top:2px">'+shown.n+' questions · '+shown.label+'</h1>'
-      +'<p class="muted">Core is '+core.n+' questions and '+core.label+'. With Science it is '+full.n+' questions and '+full.label+'. Section working time only. The real test adds instructions and a break.</p>'
+      +'<p class="muted">Core is '+core.n+' questions and '+core.label+'. With Science it is '+full.n+' questions and '+full.label+'. Section working time only. The real test adds instructions and a break. Optional Writing is 1 essay in 40 minutes, scored separately, and is not part of these totals. This app does not include the essay.</p>'
       +'<p class="muted">The reviewed bank cannot fill every section from whole passages yet, so this is timing practice, not a cleared ACT form. A section starts only when its questions fit the real count. Passage sections stay in whole passages, in order.</p>'
       +'<div class="card soft" style="text-align:left"><div class="stack" style="gap:9px">'+rows+'</div></div>'
       +'<label class="age-check" style="justify-content:flex-start;margin:4px 0 0"><input type="checkbox" data-act="includeScience"'+(withSci?" checked":"")+'> Include Science (optional on the enhanced ACT)</label>'
@@ -1772,7 +1773,8 @@ function viewTestResults(){
   function block(label, sec){
     if(!sec) return "";
     var shown=sec.presented!=null?sec.presented:sec.total;
-    return '<div class="card" style="text-align:left"><div class="between"><b>'+label+'</b><span class="mono">'+sec.correct+' / '+shown+' ('+(sec.pct!=null?sec.pct:0)+'%)</span></div>'
+    var pct=sec.pct!=null?sec.pct:(shown?Math.round(100*sec.correct/shown):0);
+    return '<div class="card" style="text-align:left"><div class="between"><b>'+label+'</b><span class="mono">'+sec.correct+' / '+shown+' ('+pct+'%)</span></div>'
       +bars(sec)+scaledScoreNote(!!FLAGS.SCALED_SCORE, sec)+'</div>';
   }
   function skipLine(list){ return list.map(function(s){ return s.name+" ("+s.present+" Q · "+s.min+" min)"; }).join(", "); }
@@ -1976,7 +1978,12 @@ var ACTIONS={
   testPick:function(k){ if(state.test){ state.test.selected=k; save(); render(); } },
   testNext:function(){ testNext(); },
   testContinue:function(){ testContinue(); },
-  quitTest:function(){ if(confirm("Exit the test? Progress on this test will be lost.")){ stopTimer(); state.test=null; state.screen="home"; save(); render(); } },
+  quitTest:function(){
+    var phase=state.test&&state.test.phase;
+    var started=phase==="question"||phase==="secInterstitial";
+    if(started && !confirm("Exit the test? Progress on this test will be lost.")) return;
+    stopTimer(); state.test=null; state.screen="home"; save(); render();
+  },
   includeScience:function(arg,arg2,el){ if(!state.test)return; if(el&&typeof el.checked==="boolean") state.test.includeScience=!!el.checked; else state.test.includeScience=state.test.includeScience===false; save(); render(); },
   startSkill:function(k){ startSession({mode:"skill",skill:k,size:Math.min(10,(QBY[k]||[]).length)||1}); },
   answer:function(k){ if(!state.session.answered)gradeAnswer(k); },
