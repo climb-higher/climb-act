@@ -460,7 +460,6 @@ function avatarBg(){ return AVATAR_BGS[(state.profile.avatarBg||0)%AVATAR_BGS.le
 function prettyName(u){ return ((u||"").replace(/[_.\-]+/g," ").replace(/\b\w/g,function(c){return c.toUpperCase();}).trim())||u; }
 function friendAvatar(f){ return f.climber || CLIMBERS[hashStr(f.u)%CLIMBERS.length]; }
 function friendBg(f){ return AVATAR_BGS[(f.avatarBg!=null?f.avatarBg:hashStr(f.u+"bg")%AVATAR_BGS.length)]; }
-function friendPredicted(f){ return clamp(Math.round(18+levelFromXp(f.xp)+(hashStr(f.u+"s")%8)),1,36); }
 function friendAcc(f,sec){ return 58+hashStr(f.u+sec)%38; }   // 58–95%
 function friendStreak(f){ return hashStr(f.u+"st")%28; }
 var state = null;
@@ -732,16 +731,16 @@ var LEVEL_TITLES=["Trailhead Rookie","Day Hiker","Trekker","Scrambler","Ridge Ru
 function levelTitle(L){ return LEVEL_TITLES[Math.min(L-1,LEVEL_TITLES.length-1)]; }
 function overallMastery(){ var t=0,n=0; for(var k in SKILLS){ t+=(state.mastery[k]||0); n++; } return n?t/n:0; }
 function sectionMastery(sec){ var t=0,n=0; for(var k in SKILLS){ if(SKILLS[k].sec===sec){ t+=(state.mastery[k]||0); n++; } } return n?Math.round(t/n):0; }
-var MASTER_BONUS=1;   // predicted-score points added per skill mastered (a 10/10 on its Learn quiz)
 function masteredCount(){ var n=0, m=state.mastered||{}; for(var k in m){ if(m[k]) n++; } return n; }
-function predictedScore(){   // starts at your current score; only rises when you master skills (+1 each)
-  var cur=state.profile.currentScore;
-  return clamp(cur + MASTER_BONUS*masteredCount(), cur, 36);
-}
-// The mountain is the ACT score scale: base = 1, peak = 36.
+// The mountain scale runs from 1 to 36. The flag is a goal the student sets.
+// The climber moves with mastery from 1 toward that goal, and never shows a predicted score.
 var SCORE_MIN=1, SCORE_MAX=36;
-function scoreFrac(s){ return clamp((s-SCORE_MIN)/(SCORE_MAX-SCORE_MIN),0,1); }  // 1 -> base(0), 36 -> peak(1)
-function climbFrac(){ return scoreFrac(predictedScore()); }                       // climber sits at the predicted score's height
+function scoreFrac(s){ return clamp((s-SCORE_MIN)/(SCORE_MAX-SCORE_MIN),0,1); }
+function climbFrac(){
+  var goal=clamp(state.profile.targetScore||SCORE_MAX, SCORE_MIN, SCORE_MAX);
+  var along=SCORE_MIN + (overallMastery()/100) * (goal - SCORE_MIN);
+  return scoreFrac(along);
+}
 
 /* ---------- Toasts ---------- */
 function toast(em,title,sub){
@@ -813,7 +812,7 @@ var prevFrac=null;
 function h2r(h){ h=h.replace("#",""); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
 function mix(a,b,t){ var x=h2r(a),y=h2r(b); return "rgb("+Math.round(x[0]+(y[0]-x[0])*t)+","+Math.round(x[1]+(y[1]-x[1])*t)+","+Math.round(x[2]+(y[2]-x[2])*t)+")"; }
 function mountainSVG(){
-  var frac=climbFrac();   // climber height = predicted score on the 1 (base) → 36 (peak) scale
+  var frac=climbFrac();   // mastery, from 1 up toward the goal the student set
   var tgtPos=pointAt(STRAIL,scoreFrac(state.profile.targetScore));   // your goal, marked on the climb
   // Sky shifts from deep night (0) toward a sunrise summit (1)
   var top=mix("#080d24","#12224e",frac), midc=mix("#141a44","#5c3f7d",frac), low=mix("#241a3f","#ff9a5b",frac);
@@ -888,17 +887,17 @@ function viewOnboarding(){
       +'<input id="i_user" type="text" placeholder="e.g. trailrunner22" value="'+esc(p.username)+'" autocomplete="off"></div>'
       +'</div>';
   } else if(st===1){
-    body='<div class="stack"><span class="eyebrow">Step 2 · Your starting point</span>'
-      +'<h1>What\'s a recent practice number?</h1>'
-      +'<p class="muted">Use an unofficial practice number — not an official ACT® exam score. This sets where your climber starts on the mountain.</p>'
-      +'<div class="card center"><div class="mono" id="cur_val" style="font-size:44px;font-weight:800;color:var(--sun1)">'+p.currentScore+'</div><div class="muted tiny">out of 36</div>'
+    body='<div class="stack"><span class="eyebrow">Step 2 · A note, not a score</span>'
+      +'<h1>Save a practice note</h1>'
+      +'<p class="muted">If you have a recent practice number, you can keep it here. It does not place you on the mountain, and it is not a predicted ACT score.</p>'
+      +'<div class="card center"><div class="mono" id="cur_val" style="font-size:44px;font-weight:800;color:var(--sun1)">'+p.currentScore+'</div><div class="muted tiny">1–36 scale, saved as a note</div>'
       +'<input id="i_cur" type="range" min="1" max="36" step="1" value="'+p.currentScore+'" style="width:100%;margin-top:12px" data-live="cur_val"></div>'
       +'</div>';
   } else if(st===2){
-    body='<div class="stack"><span class="eyebrow">Step 3 · Your summit</span>'
-      +'<h1>What number are you climbing toward?</h1>'
-      +'<p class="muted">This becomes the peak of your mountain. Make it a stretch you believe in.</p>'
-      +'<div class="card center"><div class="mono" id="tgt_val" style="font-size:44px;font-weight:800;color:var(--sun3)">'+p.targetScore+'</div><div class="muted tiny">out of 36</div>'
+    body='<div class="stack"><span class="eyebrow">Step 3 · Your goal</span>'
+      +'<h1>Set the number you are climbing toward</h1>'
+      +'<p class="muted">Goal: a number on the 1–36 scale. You set this. Mastering skills moves the climber from 1 toward that flag. It is not a predicted score.</p>'
+      +'<div class="card center"><div class="mono" id="tgt_val" style="font-size:44px;font-weight:800;color:var(--sun3)">'+p.targetScore+'</div><div class="muted tiny">Goal: you set this</div>'
       +'<input id="i_tgt" type="range" min="1" max="36" step="1" value="'+p.targetScore+'" style="width:100%;margin-top:12px" data-live="tgt_val"></div>'
       +'</div>';
   } else if(st===3){
@@ -912,7 +911,7 @@ function viewOnboarding(){
       +'<h1>Choose your climber</h1>'
       +'<div class="climber-pick">'+CLIMBERS.map(function(c){ return '<div class="cp '+(p.climber===c?"sel":"")+'" data-act="climber" data-arg="'+c+'">'+c+'</div>'; }).join("")+'</div>'
       +'<div class="card soft" style="margin-top:8px"><div class="row"><div style="font-size:30px">'+p.climber+'</div>'
-      +'<div style="text-align:left"><b>'+(esc(p.name)||"Climber")+'</b><div class="muted tiny">Goal '+p.currentScore+' → '+p.targetScore+' · '+p.dailyGoal+' questions/day</div></div></div></div>'
+      +'<div style="text-align:left"><b>'+(esc(p.name)||"Climber")+'</b><div class="muted tiny">Goal: '+p.targetScore+' (you set this) · '+p.dailyGoal+' questions/day</div></div></div></div>'
       +'</div>';
   }
   var nextLabel = st>=4 ? "Start climbing →" : "Continue →";
@@ -927,17 +926,16 @@ function viewOnboarding(){
 
 /* ----- Home ----- */
 function viewHome(){
-  var pred=predictedScore(), p=state.profile, L=levelFromXp(state.xp);
-  var lo=Math.max(1,pred-1), hi=Math.min(36,pred+1);
+  var p=state.profile, L=levelFromXp(state.xp);
   var xpInto=state.xp-xpForLevel(L), xpSpan=xpForLevel(L+1)-xpForLevel(L);
   var goalPct=clamp(Math.round(state.todayCount/p.dailyGoal*100),0,100);
   return '<div class="pad stack">'
     +'<div class="between"><div><div class="eyebrow">Your climb</div><h2>'+(isGuest()||!p.name||p.name==="Climber"?"Hi ACT Climber":("Hi, "+esc(p.name)))+' 👋</h2><div class="muted" style="margin-top:4px">ACT Bolder.</div></div>'
       +'<div class="ring" data-v="'+goalPct+'%" style="--p:'+goalPct+'" title="Today\'s goal"></div></div>'
     +'<div class="mtn-wrap">'+mountainSVG()
-      +'<div class="goal-badge"><div class="tiny muted">🎯 GOAL</div><div class="mono" style="font-weight:800;color:var(--sun1)">'+p.targetScore+'</div></div>'
-      +'<div class="mtn-cap"><div><div class="tiny muted">Climb progress</div><div class="mono" style="font-size:22px;font-weight:800">'+lo+'–'+hi+'</div></div>'
-        +'<div style="text-align:right"><div class="tiny muted">Overall mastery</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--good)">'+Math.round(overallMastery())+'%</div></div></div>'
+      +'<div class="goal-badge"><div class="tiny muted">Goal: '+p.targetScore+'</div><div class="tiny" style="font-weight:700;color:var(--sun1)">you set this</div></div>'
+      +'<div class="mtn-cap"><div><div class="tiny muted">Toward your goal</div><div class="mono" style="font-size:22px;font-weight:800">'+Math.round(overallMastery())+'%</div></div>'
+        +'<div style="text-align:right"><div class="tiny muted">Goal: '+p.targetScore+'</div><div class="tiny">you set this</div></div></div>'
     +'</div>'
     +'<div class="card soft"><div class="between"><div><b>Level '+L+'</b> · <span class="muted">'+esc(levelTitle(L))+'</span></div>'
       +'<div class="mono tiny muted">'+xpInto+' / '+xpSpan+' XP</div></div>'
@@ -1086,7 +1084,7 @@ function finishSession(){
   state.stats.sessions++;
   if(s.timed) state.stats.timed++;
   bumpStreak();
-  // Mastery: a perfect score on a module's Learn quiz masters that skill (fills its bar + raises predicted score)
+  // Mastery: a perfect drill of 10 marks the skill mastered. It does not create a 1–36 score.
   if(!state.mastered)state.mastered={};
   var newMastery = (s.mode==="module" && s.skill && s.queue.length>=10 && s.correct===s.queue.length && !state.mastered[s.skill]);
   var already = (s.mode==="module" && s.skill && s.correct===s.queue.length && !newMastery);
@@ -1132,7 +1130,7 @@ function viewSummary(){
       +'<div class="stat"><div class="muted tiny">'+(r.timed?"Time":"Level")+'</div><div class="big">'+(r.timed?Math.floor(r.secs/60)+"m "+(r.secs%60)+"s":L)+'</div></div>'
     +'</div>'
     +note
-    +'<div class="card soft" style="margin-top:6px"><div class="between"><span class="muted tiny">🔥 '+state.streak.current+'-day streak</span><span class="muted tiny">Climb progress '+predictedScore()+'</span></div></div>'
+    +'<div class="card soft" style="margin-top:6px"><div class="between"><span class="muted tiny">🔥 '+state.streak.current+'-day streak</span><span class="muted tiny">Mastery '+Math.round(overallMastery())+'%</span></div></div>'
     +'<div class="stack" style="margin-top:14px">'
       +(r.gen
          ? '<button class="btn" data-act="genAgain">🎲 Generate '+r.genReq.count+' more →</button>'
@@ -1269,7 +1267,7 @@ function viewFriendProfile(){
   var u=state.viewingFriend, f=null, i;
   for(i=0;i<state.friends.length;i++){ if(state.friends[i].u===u){ f=state.friends[i]; break; } }
   if(!f) return '<div class="pad stack"><span class="link" data-act="friendsBack">← Friends</span><div class="card center"><p class="muted">That friend isn\'t on your list anymore.</p></div></div>';
-  var L=levelFromXp(f.xp), eAcc=friendAcc(f,"english"), mAcc=friendAcc(f,"math"), rAcc=friendAcc(f,"reading"), sAcc=friendAcc(f,"science"), pred=friendPredicted(f);
+  var L=levelFromXp(f.xp), eAcc=friendAcc(f,"english"), mAcc=friendAcc(f,"math"), rAcc=friendAcc(f,"reading"), sAcc=friendAcc(f,"science");
   var diff=state.xp-f.xp;
   return '<div class="pad stack">'
     +'<div class="between"><span class="link" data-act="friendsBack">← Friends</span><span class="link" data-act="removeFriend" data-arg="'+esc(u)+'" style="color:var(--bad)">Remove</span></div>'
@@ -1277,7 +1275,7 @@ function viewFriendProfile(){
       +'<h2 style="margin-top:10px">'+esc(prettyName(u))+'</h2><div class="muted">@'+esc(u)+'</div>'
       +'<div class="muted tiny" style="margin-top:3px">Level '+L+' · '+esc(levelTitle(L))+' · '+f.xp+' XP</div></div>'
     +'<div class="stat-grid">'
-      +'<div class="stat"><div class="muted tiny">Climb progress</div><div class="big" style="color:var(--sun1)">'+pred+'</div></div>'
+      +'<div class="stat"><div class="muted tiny">XP</div><div class="big" style="color:var(--sun1)">'+f.xp+'</div></div>'
       +'<div class="stat"><div class="muted tiny">🔥 Current streak</div><div class="big">'+friendStreak(f)+'</div></div>'
     +'</div>'
     +'<div class="card"><div class="eyebrow">Accuracy by section</div>'
@@ -1386,16 +1384,16 @@ function viewProfile(){
       +'<div class="muted tiny">Level '+L+' · '+esc(levelTitle(L))+' · '+state.xp+' XP</div></div>'
       +'<button class="btn ghost small" data-act="openEditProfile">Edit</button></div></div>'
     +'<div class="card"><div class="eyebrow">Your info</div>'
-      +'<div class="info-row"><span class="lbl">Starting number</span><span class="val">'+p.currentScore+'</span></div>'
-      +'<div class="info-row"><span class="lbl">Summit goal</span><span class="val" style="color:var(--sun1)">'+p.targetScore+'</span></div>'
-      +'<div class="info-row"><span class="lbl">Climb progress</span><span class="val">'+predictedScore()+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Saved note</span><span class="val">'+p.currentScore+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Goal (you set this)</span><span class="val" style="color:var(--sun1)">'+p.targetScore+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Mastery</span><span class="val">'+Math.round(overallMastery())+'%</span></div>'
       +'<div class="info-row"><span class="lbl">Daily goal</span><span class="val">'+p.dailyGoal+' questions</span></div>'
     +'</div>'
     +'<div class="stat-grid">'
       +'<div class="stat"><div class="muted tiny">🔥 Current streak</div><div class="big">'+state.streak.current+'</div></div>'
       +'<div class="stat"><div class="muted tiny">Longest streak</div><div class="big">'+state.streak.longest+'</div></div>'
       +'<div class="stat"><div class="muted tiny">Questions</div><div class="big">'+ms.totalQ+'</div></div>'
-      +'<div class="stat"><div class="muted tiny">Climb progress</div><div class="big" style="color:var(--sun1)">'+predictedScore()+'</div></div>'
+      +'<div class="stat"><div class="muted tiny">Mastery</div><div class="big" style="color:var(--sun1)">'+Math.round(overallMastery())+'%</div></div>'
     +'</div>'
     +'<div class="card"><div class="eyebrow">Accuracy by section</div>'
       +'<div class="between" style="margin-top:10px"><span>📝 English</span><span class="mono">'+eAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+eAcc+'%"></i></div>'
@@ -1433,7 +1431,7 @@ function viewEditProfile(){
       +'<div class="field"><label>Username <span class="muted tiny">(friends add you by this)</span></label><input id="e_user" type="text" value="'+esc(e.username||"")+'" placeholder="username" autocomplete="off"></div>'
       +'<div class="field"><label>Email</label><input id="e_email" type="email" value="'+esc(e.email||"")+'" placeholder="you@email.com" autocomplete="email"></div>'
       +'<div class="field"><label>Phone number</label><input id="e_phone" type="tel" value="'+esc(e.phone||"")+'" placeholder="(555) 123-4567" autocomplete="tel"></div>'
-      +'<div class="field"><label>Starting number · <span class="muted" id="e_cur_val">'+e.currentScore+'</span></label><input id="e_cur" type="range" min="1" max="36" step="1" value="'+e.currentScore+'" style="width:100%" data-live="e_cur_val"></div>'
+      +'<div class="field"><label>Saved practice note · <span class="muted" id="e_cur_val">'+e.currentScore+'</span></label><input id="e_cur" type="range" min="1" max="36" step="1" value="'+e.currentScore+'" style="width:100%" data-live="e_cur_val"></div>'
       +'<div class="field"><label>Summit goal · <span class="muted" id="e_tgt_val">'+e.targetScore+'</span></label><input id="e_tgt" type="range" min="1" max="36" step="1" value="'+e.targetScore+'" style="width:100%" data-live="e_tgt_val"></div>'
       +'<div class="field"><label>Daily goal · <span class="muted" id="e_goal_val">'+e.dailyGoal+'</span> questions/day</label><input id="e_goal" type="range" min="5" max="50" step="5" value="'+e.dailyGoal+'" style="width:100%" data-live="e_goal_val"></div>'
     +'</div>'
@@ -1898,7 +1896,7 @@ var ACTIONS={
     var p=state.profile, st=state.onbStep;
     if(st===0){ var n=val("i_name"),u=val("i_user"); if(n)p.name=n.trim(); p.username=(u||"").trim()||slug(p.name)||"climber"+(hashStr(p.name||"x")%99); }
     if(st===1){ p.currentScore=parseInt(val("i_cur")||p.currentScore,10); }
-    if(st===2){ p.targetScore=parseInt(val("i_tgt")||p.targetScore,10); if(p.targetScore<p.currentScore)p.targetScore=Math.min(36,p.currentScore+2); }
+    if(st===2){ p.targetScore=clamp(parseInt(val("i_tgt")||p.targetScore,10),1,36); }
     if(st>=4){ initMastery(state); state.screen="home"; state.onbStep=0; save(); render(); toast("⛰️","Your climb begins!","Summit set to "+p.targetScore); return; }
     state.onbStep++; save(); render();
   },
