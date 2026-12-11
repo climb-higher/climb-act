@@ -1081,18 +1081,31 @@ function gradeAnswer(given){
 }
 function xpBurst(n){ if(state.settings.reducedMotion)return; var b=document.createElement("div"); b.className="burst"; b.textContent="+"+n; document.getElementById("app").appendChild(b); setTimeout(function(){ if(b.parentNode)b.parentNode.removeChild(b); },1000); }
 
+function qCount(n){ return n+" question"+(n===1?"":"s"); }
+function skillPool(k){ return (QBY[k]||[]).length; }
+function gradeModule(mode, skill, correct, total, pool, wasMastered){
+  var perfect = mode==="module" && !!skill && total>0 && correct===total;
+  var canMark = pool>=10 && total>=10;
+  return {
+    newly: perfect && canMark && !wasMastered,
+    already: perfect && !!wasMastered,
+    masterable: pool>=10
+  };
+}
 function finishSession(){
   stopTimer();
   var s=state.session;
   state.stats.sessions++;
   if(s.timed) state.stats.timed++;
   bumpStreak();
-  // Mastery: a perfect drill of 10 marks the skill mastered. It does not create a 1–36 score.
+  // Mastery needs a perfect drill of 10. A shorter skill is not marked mastered.
   if(!state.mastered)state.mastered={};
-  var newMastery = (s.mode==="module" && s.skill && s.queue.length>=10 && s.correct===s.queue.length && !state.mastered[s.skill]);
-  var already = (s.mode==="module" && s.skill && s.correct===s.queue.length && !newMastery);
+  var pool = s.skill ? skillPool(s.skill) : 0;
+  var graded = gradeModule(s.mode, s.skill, s.correct, s.queue.length, pool, !!state.mastered[s.skill]);
+  var newMastery = graded.newly;
+  var already = graded.already;
   if(newMastery){ state.mastered[s.skill]=true; state.mastery[s.skill]=100; }
-  state.lastResult={correct:s.correct,total:s.queue.length,xp:s.xp,timed:s.timed,skill:s.skill,sec:s.sec,gen:s.gen,genReq:s.genReq,mastered:newMastery,already:already,secs:Math.round((Date.now()-s.start)/1000)};
+  state.lastResult={correct:s.correct,total:s.queue.length,xp:s.xp,timed:s.timed,skill:s.skill,sec:s.sec,gen:s.gen,genReq:s.genReq,mastered:newMastery,already:already,pool:pool,masterable:graded.masterable,secs:Math.round((Date.now()-s.start)/1000)};
   unlock("first_ascent");
   if(s.timed) unlock("summit_test");
   checkAchievements();
@@ -1121,10 +1134,12 @@ function viewSummary(){
       ? '<div class="card soft" style="margin-top:6px;border-color:rgba(53,208,165,.4)"><span style="color:var(--good);font-weight:700">🏅 Skill mastered — great work!</span></div>'
       : r.already
       ? '<div class="card soft" style="margin-top:6px"><span class="muted tiny">You\'ve already mastered this skill — nicely done.</span></div>'
+      : (r.skill && r.masterable===false)
+      ? '<div class="card soft" style="margin-top:6px"><span class="muted tiny">This skill has '+qCount(r.pool)+'. It needs 10 before it can be marked mastered.</span></div>'
       : '<div class="card soft" style="margin-top:6px"><span class="muted tiny">Score a perfect <b style="color:var(--sun1)">10/10</b> to master this skill.</span></div>') : '';
   return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
     +'<div style="font-size:52px">'+(r.mastered?"🏅":acc>=80?"🎉":acc>=50?"💪":"📈")+'</div>'
-    +'<div class="eyebrow" style="color:var(--sun1)">Drill · '+r.total+' questions</div>'
+    +'<div class="eyebrow" style="color:var(--sun1)">Drill · '+qCount(r.total)+'</div>'
     +'<h1>'+msg+'</h1>'
     +'<div class="stat-grid" style="margin-top:6px">'
       +'<div class="stat"><div class="muted tiny">Correct</div><div class="big" style="color:var(--good)">'+r.correct+'/'+r.total+'</div></div>'
@@ -1784,7 +1799,7 @@ function viewLearn(){
   var out='<div class="pad stack"><div class="eyebrow">Learn &amp; Practice</div><h2>Study by module</h2>'
     +'<div class="learn-hero"><div class="between" style="gap:14px"><div>'
       +'<div class="tiny" style="color:var(--sun1);font-weight:800;letter-spacing:.05em">READ · THEN MASTER</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Read the lesson, then score <b>10/10</b> on the quiz to <b>master</b> a skill. Track every skill in the <b>Progress</b> tab.</div></div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Read the lesson, then score <b>10/10</b> on a skill that has at least 10 questions to <b>master</b> it. A shorter skill stays unmastered until more questions are available. Track every skill in the <b>Progress</b> tab.</div></div>'
       +'<div class="ring" data-v="'+mc+'/'+totalMods+'" style="--p:'+mPct+'"></div></div></div>';
   ["english","math","reading","science"].forEach(function(sec){
     var S=SECTIONS[sec], glow=(sec==="math"?"rgba(92,200,255,.16)":"rgba(255,107,160,.16)");
@@ -1799,12 +1814,12 @@ function viewLearn(){
           +'<div class="mico" style="background:'+glow+'">'+SKILLS[k].ico+'</div>'
           +'<div class="mmeta"><div class="between"><b>'+esc(SKILLS[k].name)+'</b>'+(mastered?'<span class="mastered-pill">🏅 Mastered</span>':'')+'</div>'
           +'<div class="muted tiny" style="margin-top:1px">'+esc(L?L.one:"")+'</div>'
-          +'<div class="tiny muted" style="margin-top:6px">'+(mastered?'<span style="color:var(--good)">✓ Mastered</span>':cnt+' questions · score 10/10 to master')+'</div></div>'
+          +'<div class="tiny muted" style="margin-top:6px">'+(mastered?'<span style="color:var(--good)">✓ Mastered</span>':(cnt<10?qCount(cnt)+' · not enough questions yet to mark this skill mastered':qCount(cnt)+' · score 10/10 to master'))+'</div></div>'
           +'<span class="mchev">›</span></div>';
       });
     });
   });
-  out+='<div class="badge-note">Master a skill by scoring 10/10 on its quiz. Missed questions go to your Review list with a full explanation.</div></div>';
+  out+='<div class="badge-note">Master a skill by scoring 10/10 on a quiz drawn from at least 10 questions. A shorter skill cannot be marked mastered yet. Missed questions go to your Review list with a full explanation.</div></div>';
   return out;
 }
 function viewProgress(){   // every skill's mastery level (0–100%), earned through Learn + Quiz Lab
@@ -1813,7 +1828,7 @@ function viewProgress(){   // every skill's mastery level (0–100%), earned thr
   var out='<div class="pad stack"><div class="eyebrow">Your climb</div><h2>Progress</h2>'
     +'<div class="learn-hero"><div class="between" style="gap:14px"><div>'
       +'<div class="tiny" style="color:var(--sun1);font-weight:800;letter-spacing:.05em">SKILL MASTERY</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Drills in <b>Learn</b> raise its mastery — a perfect 10/10 drill marks it <b>🏅 mastered</b>.</div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Drills in <b>Learn</b> raise its mastery. A perfect 10/10 drill on a skill with at least 10 questions marks it <b>🏅 mastered</b>. A shorter drill cannot.</div>'
       +'<div class="tiny muted" style="margin-top:8px">🏅 '+mc+' of '+totalMods+' skills mastered · '+om+'% overall</div></div>'
       +'<div class="ring" data-v="'+om+'%" style="--p:'+om+'"></div></div></div>';
   ["english","math","reading","science"].forEach(function(sec){
@@ -1833,7 +1848,7 @@ function viewProgress(){   // every skill's mastery level (0–100%), earned thr
       });
     });
   });
-  out+='<div class="badge-note">Mastery climbs with every correct answer in Learn and Quiz Lab, and dips a little on a miss. Score 10/10 on a module quiz to fill a skill to 100%.</div></div>';
+  out+='<div class="badge-note">Mastery climbs with every correct answer in Learn and Quiz Lab, and dips a little on a miss. Score 10/10 on a skill with at least 10 questions to fill it to 100%.</div></div>';
   return out;
 }
 function viewLesson(){   // combined module page: lesson + practice entry
@@ -1847,18 +1862,22 @@ function viewLesson(){   // combined module page: lesson + practice entry
   }).join("");
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span>'
     +'<div class="row" style="gap:13px;align-items:center"><div class="mico" style="width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex-shrink:0;background:'+glow+'">'+sk.ico+'</div>'
-      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+cnt+' practice questions</div></div></div>'
+      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div></div></div>'
     +'<div class="card soft">'+(mastered
         ? '<div class="between"><span style="color:var(--good);font-weight:700">🏅 Mastered</span><span class="muted tiny">Bar filled to 100% in Progress</span></div>'
-        : '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">Goal: 10 / 10</span></div><div class="muted tiny" style="margin-top:6px">Score a perfect 10/10 on the quiz to master this skill.</div>')
+        : (cnt<10
+          ? '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">'+qCount(cnt)+'</span></div><div class="muted tiny" style="margin-top:6px">This skill does not have 10 questions yet, so a perfect drill will not mark it mastered.</div>'
+          : '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">Goal: 10 / 10</span></div><div class="muted tiny" style="margin-top:6px">Score a perfect 10/10 on the quiz to master this skill.</div>'))
     +'</div>'
     +'<div class="dom-label" style="margin-top:6px;color:var(--accent2)">📖 The lesson</div>'
     +'<div class="card stack" style="gap:3px"><div class="muted" style="margin-bottom:2px">'+esc(L.one)+'</div>'+body+'</div>'
     +'<div class="dom-label" style="margin-top:6px;color:var(--sun2)">Drill</div>'
     +'<div class="card soft"><p class="muted tiny" style="margin:0 0 11px">'+(mastered
         ? 'You\'ve mastered this skill. Retake the quiz anytime to keep it sharp.'
-        : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.')+'</p>'
-    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+Math.min(10,(QBY[k]||[]).length)+' questions →</button></div>'
+        : (cnt<10
+          ? 'This drill has '+qCount(cnt)+'. A skill needs 10 questions before it can be marked mastered. You\'ll see the answer and a full explanation after each question.'
+          : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.'))+'</p>'
+    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button></div>'
     +'</div>';
 }
 
