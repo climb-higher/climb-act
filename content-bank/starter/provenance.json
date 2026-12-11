@@ -17,7 +17,7 @@
       "title": "A White Heron (excerpt)",
       "words": 690,
       "origin": "public-domain",
-      "source_title": "A White Heron, in The Best Stories of Sarah Orne Jewett, Vol. 2 (1925); story first published 1886",
+      "source_title": "A White Heron, in The Best Stories of Sarah Orne Jewett, Vol. 2 (Houghton Mifflin, 1925); story first published 1886",
       "author": "Sarah Orne Jewett (1849-1909)",
       "source_url": "https://www.gutenberg.org/ebooks/74980",
       "text_url": "https://www.gutenberg.org/cache/epub/74980/pg74980.txt",
@@ -25,10 +25,14 @@
       "license_url": "https://www.copyright.gov/help/faq/faq-duration.html",
       "platform_terms_url": "https://www.gutenberg.org/policy/license.html",
       "use": "verbatim-excerpt",
-      "changes": "Paragraphs 1, 3, 8 and 9 of Section II used verbatim; paragraphs 2, 4-7 omitted (omission marked [. . .] once); line breaks joined. Headnote written by Climb ACT. Project Gutenberg header, footer and trademark removed per the PG license.",
-      "attribution": "Excerpt from \"A White Heron\" by Sarah Orne Jewett (1886). Public domain. Text via Project Gutenberg eBook #74980.",
+      "changes": "Paragraphs 1, 3, 8 and 9 of Section II of the 1886 story used verbatim; paragraphs 2, 4-7 omitted (omission marked [. . .] once); line breaks joined. Headnote written by Climb ACT. The transcription header, footer, trademark, and license boilerplate were removed and are not included in the app.",
+      "attribution": "Excerpt from \"A White Heron\" by Sarah Orne Jewett, first published in 1886. Public domain in the United States.",
       "retrieved": "2026-12-11",
-      "created": "2026-12-11"
+      "created": "2026-12-11",
+      "shipped_source_title": "A White Heron, by Sarah Orne Jewett, first published in 1886",
+      "shipped_source_url": null,
+      "shipped_attribution": "Excerpt from \"A White Heron\" by Sarah Orne Jewett, first published in 1886. Public domain in the United States.",
+      "retrieval_note": "Retrieved 2026-12-11 from Project Gutenberg eBook #74980 (source_url and text_url). The Project Gutenberg name, trademark, and license boilerplate are not included in the app. The in-app citation is the 1886 publication, which is what the Project Gutenberg License requires when that license text is omitted."
     },
     {
       "id": "cact-rd-nsc-001",

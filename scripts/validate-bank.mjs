@@ -13,6 +13,20 @@ function err(msg) {
   errors.push(msg);
 }
 
+// A public-domain work may cite its first publication instead of a transcription URL.
+// The transcription distributor's name and link must not be shipped.
+function citationOk(prov, id) {
+  const blob = [prov.attribution, prov.source_title, prov.changes, prov.source_url, prov.text_url, prov.platform_terms_url].join("\n");
+  if (/Project Gutenberg|gutenberg\.org/i.test(blob)) err(id + " ships a transcription-distributor name or link");
+  if (prov.use === "original") return;
+  const dated = /^\d{4}-\d{2}-\d{2}$/.test(String(prov.retrieved || ""));
+  if (!dated) err(id + " missing retrieval date");
+  if (prov.source_url) return;
+  const citesEdition = /1886/.test(String(prov.attribution || "")) && /1886/.test(String(prov.source_title || ""));
+  if (prov.origin === "public-domain" && citesEdition) return;
+  err(id + " missing source_url");
+}
+
 function repeatedParagraph(text, label) {
   const paras = String(text || "").split(/\n\s*\n/).map((s) => s.trim()).filter((s) => s.length >= 80);
   const seen = new Set();
@@ -45,10 +59,7 @@ for (const q of prepared.enabled) {
     if (!prov[field]) err(q.id + " missing prov." + field);
   }
   if (prov.use && !uses.has(prov.use)) err(q.id + " has use " + prov.use);
-  if (prov.use !== "original") {
-    if (!prov.source_url) err(q.id + " missing source_url");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(prov.retrieved || ""))) err(q.id + " missing retrieval date");
-  }
+  citationOk(prov, q.id);
   if (bank.badLicense(prov.license) || bank.badLicense(prov.item_license)) err(q.id + " uses a CC BY-SA or CC BY-NC-SA license");
   if (/act\.org/i.test(String(prov.source_url || ""))) err(q.id + " cites act.org as a source");
   const blob = [q.stem, q.passage, q.exp].concat((q.options || []).map((o) => o.t)).join("\n");
@@ -79,10 +90,7 @@ for (const id of Object.keys(groups)) {
   for (const field of ["license", "license_url", "use", "attribution"]) {
     if (!prov[field]) err("passage " + id + " missing prov." + field);
   }
-  if (prov.use !== "original") {
-    if (!prov.source_url) err("passage " + id + " missing source_url");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(prov.retrieved || ""))) err("passage " + id + " missing retrieval date");
-  }
+  citationOk(prov, "passage " + id);
   if (bank.badLicense(prov.license)) err("passage " + id + " uses a disallowed license");
   if (/act\.org/i.test(String(prov.source_url || ""))) err("passage " + id + " cites act.org as a source");
 }
