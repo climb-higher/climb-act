@@ -943,7 +943,7 @@ function viewHome(){
       +'<div class="mono tiny muted">'+xpInto+' / '+xpSpan+' XP</div></div>'
       +'<div class="bar xp" style="margin-top:9px"><i style="width:'+clamp(xpInto/xpSpan*100,3,100)+'%"></i></div></div>'
     +(isGuest()?'<div class="card guest-banner"><div class="between" style="align-items:flex-start;gap:12px"><div><b>Climb now, save later</b><div class="muted tiny" style="margin-top:4px">Your progress stays on this device. Create a free account when you want it to follow you.</div></div><button class="btn small" data-act="showSave" style="width:auto;flex-shrink:0">Save climb</button></div></div>':'')
-    +'<button class="btn" data-act="quickClimb">🔥 Quick climb · 5 questions</button>'
+    +'<button class="btn" data-act="quickClimb">Drill · 5 questions</button>'
     +'<button class="btn ghost" data-act="go" data-arg="learn">📚 Learn &amp; practice</button>'
     +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>'+esc(BANKAPI.FULL_TEST_TITLE)+'</b><div class="muted tiny">'+actTotals(false).n+' questions · '+actTotals(false).label+' core · '+actTotals(true).n+' · '+actTotals(true).label+' with Science</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
     +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">📓 Review missed questions ('+state.missed.length+')</button>':'')
@@ -1005,7 +1005,7 @@ function viewSession(){
   var s=state.session, q=curQ();
   var pct=Math.round(s.i/s.queue.length*100);
   var head='<div class="qtop"><span class="link" data-act="quitSession">✕ Exit</span>'
-    +'<span class="mono tiny muted">'+(s.i+1)+' / '+s.queue.length+'</span>'
+    +'<span class="mono tiny muted">Drill · '+s.queue.length+' questions'+(s.timed?' · timed':' · untimed')+' · '+(s.i+1)+' / '+s.queue.length+'</span>'
     +(s.timed?'<span class="mono combo" id="timerLabel">00:00</span>':(s.combo>1?'<span class="combo">🔥 '+s.combo+'x</span>':'<span class="tiny muted">'+SKILLS[q.skill].name+'</span>'))
     +'</div><div class="qbar"><i style="width:'+pct+'%"></i></div>';
   var bodyInner;
@@ -1123,6 +1123,7 @@ function viewSummary(){
       : '<div class="card soft" style="margin-top:6px"><span class="muted tiny">Score a perfect <b style="color:var(--sun1)">10/10</b> to master this skill.</span></div>') : '';
   return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
     +'<div style="font-size:52px">'+(r.mastered?"🏅":acc>=80?"🎉":acc>=50?"💪":"📈")+'</div>'
+    +'<div class="eyebrow" style="color:var(--sun1)">Drill · '+r.total+' questions</div>'
     +'<h1>'+msg+'</h1>'
     +'<div class="stat-grid" style="margin-top:6px">'
       +'<div class="stat"><div class="muted tiny">Correct</div><div class="big" style="color:var(--good)">'+r.correct+'/'+r.total+'</div></div>'
@@ -1137,7 +1138,7 @@ function viewSummary(){
          ? '<button class="btn" data-act="genAgain">🎲 Generate '+r.genReq.count+' more →</button>'
            +'<button class="btn ghost" data-act="go" data-arg="generate">Back to generator</button>'
          : r.skill
-         ? '<button class="btn" data-act="practiceModule" data-arg="'+r.skill+'">Practice '+Math.min(10,(QBY[r.skill]||[]).length)+' more →</button>'
+         ? '<button class="btn" data-act="practiceModule" data-arg="'+r.skill+'">Drill · '+Math.min(10,(QBY[r.skill]||[]).length)+' more →</button>'
            +'<button class="btn ghost" data-act="openLesson" data-arg="'+r.skill+'">Back to the lesson</button>'
            +'<button class="btn ghost" data-act="go" data-arg="learn">All modules</button>'
          : '<button class="btn" data-act="go" data-arg="learn">📚 Keep climbing</button>'
@@ -1798,7 +1799,7 @@ function viewProgress(){   // every skill's mastery level (0–100%), earned thr
   var out='<div class="pad stack"><div class="eyebrow">Your climb</div><h2>Progress</h2>'
     +'<div class="learn-hero"><div class="between" style="gap:14px"><div>'
       +'<div class="tiny" style="color:var(--sun1);font-weight:800;letter-spacing:.05em">SKILL MASTERY</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Practice questions in <b>Learn</b> and <b>Quiz Lab</b> raise its mastery — a perfect 10/10 module quiz marks it <b>🏅 mastered</b>.</div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Drills in <b>Learn</b> raise its mastery — a perfect 10/10 drill marks it <b>🏅 mastered</b>.</div>'
       +'<div class="tiny muted" style="margin-top:8px">🏅 '+mc+' of '+totalMods+' skills mastered · '+om+'% overall</div></div>'
       +'<div class="ring" data-v="'+om+'%" style="--p:'+om+'"></div></div></div>';
   ["english","math","reading","science"].forEach(function(sec){
@@ -1839,11 +1840,11 @@ function viewLesson(){   // combined module page: lesson + practice entry
     +'</div>'
     +'<div class="dom-label" style="margin-top:6px;color:var(--accent2)">📖 The lesson</div>'
     +'<div class="card stack" style="gap:3px"><div class="muted" style="margin-bottom:2px">'+esc(L.one)+'</div>'+body+'</div>'
-    +'<div class="dom-label" style="margin-top:6px;color:var(--sun2)">✍️ Practice quiz</div>'
+    +'<div class="dom-label" style="margin-top:6px;color:var(--sun2)">Drill</div>'
     +'<div class="card soft"><p class="muted tiny" style="margin:0 0 11px">'+(mastered
         ? 'You\'ve mastered this skill. Retake the quiz anytime to keep it sharp.'
         : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.')+'</p>'
-    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Retake the 10-question quiz':'Start the 10-question quiz')+' →</button></div>'
+    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+Math.min(10,(QBY[k]||[]).length)+' questions →</button></div>'
     +'</div>';
 }
 
