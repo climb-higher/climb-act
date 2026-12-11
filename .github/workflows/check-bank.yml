@@ -22,4 +22,5 @@ jobs:
           node scripts/validate-bank.mjs
           node scripts/test-assembly.mjs
           node scripts/test-sherpa.mjs
+          node scripts/test-english-passage.mjs
           node scripts/check-content-version.mjs

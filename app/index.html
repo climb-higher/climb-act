@@ -323,6 +323,7 @@
     display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
   .update-banner button{width:auto;padding:8px 12px}
   u.qmark{text-underline-offset:3px}
+  u.qmark::before{content:"[" attr(data-q) "] "; font-weight:800; color:var(--sun1); font-size:.8em}
   u.u-on{background:rgba(255,196,107,.28);border-radius:3px}
   .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
   .stat{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:13px}
