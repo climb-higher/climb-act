@@ -768,7 +768,7 @@ function siteFooter(){
 function resourcesCard(afterTest){
   return '<div class="card res-card"><div class="eyebrow">Resources</div>'
     +(afterTest?'<p class="tiny muted" style="margin-top:8px">This is unofficial. Confirm with official practice on ACT.org.</p>':'')
-    +'<p class="tiny muted" style="margin-top:8px">After one <a href="https://www.act.org/" target="_blank" rel="noopener">official ACT® practice test</a> on ACT.org, climb 15 min/day here; take official practice again. Unofficial, not a replacement.</p>'
+    +'<p class="tiny muted" style="margin-top:8px">After one <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">free official ACT practice test</a>, climb 15 min/day here, then take official practice again. Unofficial, not a replacement.</p>'
     +'<p class="tiny muted" style="margin-top:8px">Fee waivers: ask your counselor. Waiver info lives on <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a>.</p>'
     +'<p class="tiny muted" style="margin-top:8px">FAFSA typically opens October 1.</p>'
     +'</div>';
@@ -945,7 +945,7 @@ function viewHome(){
     +(isGuest()?'<div class="card guest-banner"><div class="between" style="align-items:flex-start;gap:12px"><div><b>Climb now, save later</b><div class="muted tiny" style="margin-top:4px">Your progress stays on this device. Create a free account when you want it to follow you.</div></div><button class="btn small" data-act="showSave" style="width:auto;flex-shrink:0">Save climb</button></div></div>':'')
     +'<button class="btn" data-act="quickClimb">🔥 Quick climb · 5 questions</button>'
     +'<button class="btn ghost" data-act="go" data-arg="learn">📚 Learn &amp; practice</button>'
-    +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>Full-Length Practice Test</b><div class="muted tiny">142 questions · ~2 hr 25 min · Science optional · unofficial</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
+    +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>'+esc(BANKAPI.FULL_TEST_TITLE)+'</b><div class="muted tiny">'+actTotals(false).n+' questions · '+actTotals(false).label+' core · '+actTotals(true).n+' · '+actTotals(true).label+' with Science</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
     +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">📓 Review missed questions ('+state.missed.length+')</button>':'')
     +aboutAscend()
     +'<p class="tiny muted" style="text-align:center">Unofficial practice. Official tests live at <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a>.</p>'
@@ -955,13 +955,13 @@ function aboutAscend(){   // front-page "About us" — what Ascend is + gamified
   var feats=[
     {i:"🎮",t:"Gamified to the core",d:"Earn XP, level up, keep your daily streak alive, chain answer combos, and unlock achievements every time you climb.",hl:true},
     {i:"⛰️",t:"Climb to your summit",d:"Every skill you master moves your climber up the mountain toward your summit goal.",hl:true},
-    {i:"📚",t:"30 skill modules",d:"Guided lessons plus practice for every English, Math, Reading, and Science skill on the ACT."},
-    {i:"🧭",t:"Full-length practice test",d:"A realistic 142-question unofficial practice exam (Science optional) — not an official score."},
+    {i:"📚",t:"30 skills",d:"Guided lessons plus drills for every English, Math, Reading, and Science skill on the ACT."},
+    {i:"🧭",t:"Full-length timing practice",d:"Enhanced ACT counts and times: "+actTotals(false).n+" questions, "+actTotals(false).label+" core ("+actTotals(true).n+" and "+actTotals(true).label+" with Science). Beta until every section can be built from reviewed passages. Not an official score."},
     {i:"🎲",t:"Endless Quiz Lab",d:"Generate fresh questions on any skill, any time you want more reps."},
     {i:"🏅",t:"Master &amp; track",d:"Score 10/10 to master a skill and watch every skill fill up in the Progress tab."},
     {i:"🤝",t:"Climb with friends",d:"Add friends, compare on the leaderboard, and stay motivated together."}
   ];
-  var stats=[["1–36","scored"],["4","sections"],["142","-question test"],["30","skill modules"],["2,609","questions"]];
+  var stats=[["1–36","goal you set"],["4","sections"],[String(actTotals(false).n),"core questions"],["30","skills"],[String(Q.length),"in practice"]];
   return '<details class="about-card">'
     +'<summary class="about-head"><div><div class="eyebrow" style="color:var(--sun1)">About us</div>'
       +'<h3 style="margin:5px 0 0">Turn practice into a climb. Every skill you master lifts you toward your summit.</h3>'
@@ -1511,21 +1511,36 @@ function celebrate(title,sub){
   setTimeout(function(){ o.style.transition="opacity .4s"; o.style.opacity="0"; setTimeout(function(){ if(o.parentNode)o.parentNode.removeChild(o); },400); },2000);
 }
 
-/* ---------- Full-length unofficial ACT practice test (linear, timed sections) ---------- */
-var ACT_SECTIONS = [
-  {id:"english", name:"English", ico:"📝", n:40, min:35},
-  {id:"math", name:"Math", ico:"🧮", n:41, min:50},
-  {id:"reading", name:"Reading", ico:"📚", n:27, min:40},
-  {id:"science", name:"Science", ico:"🔬", n:34, min:40, optional:true}
-];
+/* ---------- Full-length timing practice (enhanced ACT counts, whole passages) ---------- */
+var ACT_SECTIONS = (FLAGS.FULL_SIM_V2===false) ? BANKAPI.LEGACY_SECTIONS : BANKAPI.SECTIONS;
+var OFFICIAL_PRACTICE_URL = BANKAPI.OFFICIAL_PRACTICE_URL;
 function actSectionScore(correct,total){ var acc=total?correct/total:0; return Math.max(1, Math.min(36, Math.round(1+35*acc))); }
 function actSectionsFor(t){ return ACT_SECTIONS.filter(function(s){ return !s.optional || !t || t.includeScience!==false; }); }
 function actSecDef(id){ for(var i=0;i<ACT_SECTIONS.length;i++){ if(ACT_SECTIONS[i].id===id) return ACT_SECTIONS[i]; } return ACT_SECTIONS[0]; }
 function actSecLimit(id){ return (actSecDef(id).min||40)*60; }
+function actTotals(withSci){ return BANKAPI.sectionTotals(ACT_SECTIONS.filter(function(s){ return withSci || !s.optional; })); }
 function tPool(sec){ return Q.filter(function(q){ return q.sec===sec && itemAllowed(q,"test"); }); }
-function buildSectionQueue(sec,n){
-  var pool=shuffle(tPool(sec)), need=n||actSecDef(sec).n;
-  return pool.slice(0,Math.min(need,pool.length)).map(function(q){return q.id;});
+function formSeed(){ var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function sectionForm(sec){
+  var def=actSecDef(sec);
+  if(FLAGS.FULL_SIM_V2===false){
+    var ids=shuffle(tPool(sec)).slice(0, def.present).map(function(q){ return q.id; });
+    return {ok:ids.length===def.present, ids:ids, units:[], reason:ids.length===def.present?"":"Not enough questions."};
+  }
+  return BANKAPI.buildSectionForm(sec, Q, PASSAGES, SKILLS, {seed:formSeed()});
+}
+function actPlan(includeScience){
+  return actSectionsFor({includeScience:includeScience}).map(function(def){
+    var form=sectionForm(def.id);
+    return {def:def, form:form, ok:!!(form.ok && form.ids.length===def.present)};
+  });
+}
+function applyBuiltSection(t, def, form){
+  t.section=def.id;
+  t.queue=form.ids.slice();
+  t.forms=t.forms||{};
+  t.forms[def.id]=(form.units||[]).map(function(u){ return u.id; });
+  t.qi=0; t.selected=null; t.secStart=Date.now(); t.phase="question";
 }
 function testCurQ(){ return findQ(state.test.queue[state.test.qi]); }
 function startFullTest(){
@@ -1534,12 +1549,33 @@ function startFullTest(){
 }
 function beginTest(){
   var includeScience = !(state.test && state.test.includeScience===false);
-  var secs=actSectionsFor({includeScience:includeScience});
-  var first=secs[0];
-  var q1=buildSectionQueue(first.id, first.n);
-  state.test={ phase:"question", includeScience:includeScience, si:0, section:first.id,
-    queue:q1, qi:0, selected:null, answers:[], secScores:{},
+  var plan=actPlan(includeScience);
+  var ready=plan.filter(function(p){ return p.ok; });
+  if(!ready.length){
+    state.test.phase="blocked"; state.test.blockedId=plan[0].def.id; state.test.includeScience=includeScience;
+    stopTimer(); save(); render(); return;
+  }
+  var first=ready[0];
+  state.test={ phase:"question", includeScience:includeScience, beta:true,
+    run:ready.map(function(p){ return p.def.id; }), si:0, section:first.def.id,
+    queue:first.form.ids.slice(), forms:{}, qi:0, selected:null, answers:[], secScores:{},
     xp:0, start:Date.now(), secStart:Date.now() };
+  state.test.forms[first.def.id]=(first.form.units||[]).map(function(u){ return u.id; });
+  stopTimer(); state.screen="test"; save(); render();
+  recordUsage("start");
+}
+function startSection(id){
+  var includeScience = id==="science" || !(state.test && state.test.includeScience===false);
+  var def=actSecDef(id), form=sectionForm(id);
+  if(!form.ok || form.ids.length!==def.present){
+    state.test={ phase:"blocked", blockedId:id, includeScience:includeScience, section:id, beta:true,
+      queue:[], qi:0, selected:null, answers:[], secScores:{}, xp:0, start:Date.now(), secStart:Date.now() };
+    stopTimer(); state.screen="test"; save(); render(); return;
+  }
+  state.test={ phase:"question", includeScience:includeScience, beta:true, run:[id], si:0,
+    section:id, queue:form.ids.slice(), forms:{}, qi:0, selected:null, answers:[], secScores:{},
+    xp:0, start:Date.now(), secStart:Date.now() };
+  state.test.forms[id]=(form.units||[]).map(function(u){ return u.id; });
   stopTimer(); state.screen="test"; save(); render();
   recordUsage("start");
 }
@@ -1572,20 +1608,23 @@ function testNext(){
 function finishSection(){
   var t=state.test;
   var ans=t.answers.filter(function(a){return a.sec===t.section;});
-  var total=ans.length, correct=ans.filter(function(a){return a.correct;}).length;
-  t.secScores[t.section]={score:actSectionScore(correct,total),correct:correct,total:total};
-  var secs=actSectionsFor(t);
-  if(t.si<secs.length-1){ t.phase="secInterstitial"; stopTimer(); save(); render(); }
+  var total=t.queue?t.queue.length:ans.length, correct=ans.filter(function(a){return a.correct;}).length;
+  t.secScores[t.section]={score:actSectionScore(correct,total),correct:correct,total:total,presented:total};
+  var run=t.run || actSectionsFor(t).map(function(s){ return s.id; });
+  if(t.si<run.length-1){ t.phase="secInterstitial"; stopTimer(); save(); render(); }
   else finishTest();
 }
 function testContinue(){
   var t=state.test;
   if(t.phase==="secInterstitial"){
-    var secs=actSectionsFor(t);
-    t.si++; var next=secs[t.si];
-    t.section=next.id;
-    t.queue=buildSectionQueue(next.id, next.n);
-    t.qi=0; t.selected=null; t.secStart=Date.now(); t.phase="question"; save(); render();
+    var run=t.run || [];
+    t.si++; var nextId=run[t.si];
+    var form=sectionForm(nextId);
+    if(!form.ok || form.ids.length!==actSecDef(nextId).present){
+      t.phase="blocked"; t.blockedId=nextId; t.section=nextId; stopTimer(); save(); render(); return;
+    }
+    applyBuiltSection(t, actSecDef(nextId), form);
+    save(); render();
   }
 }
 function finishTest(){
@@ -1615,28 +1654,46 @@ function viewTest(){
   var t=state.test;
   if(t.phase==="intro"){
     var withSci=t.includeScience!==false;
-    var nQ=withSci?142:108, timeLbl=withSci?"about 2 hr 25 min":"about 1 hr 45 min";
+    var core=actTotals(false), full=actTotals(true);
+    var shown=withSci?full:core;
+    var plan=actPlan(withSci);
+    var ready=plan.filter(function(p){ return p.ok; });
+    var rows=plan.map(function(p, i){
+      var s=p.def;
+      return (i?'<div class="divline"></div>':'')
+        +'<div class="between"><span>'+s.ico+" "+s.name+(s.optional?' <span class="tiny muted">optional</span>':'')+'</span>'
+        +'<span class="mono tiny muted">'+s.present+' Q · '+s.min+' min</span></div>'
+        +'<div class="between" style="margin-top:6px"><span class="tiny '+(p.ok?"":"muted")+'">'+(p.ok?"Ready":"Not enough reviewed passages")+'</span>'
+        +'<button class="btn ghost small" style="width:auto" data-act="startSection" data-arg="'+s.id+'">'+(p.ok?"Start":"Why not")+'</button></div>';
+    }).join("");
     return '<div class="pad stack center" style="min-height:90vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
-      +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Full-length practice test</div>'
-      +'<h1 style="margin-top:2px">'+nQ+' questions · '+timeLbl+'</h1>'
-      +'<p class="muted">A complete unofficial ACT-style practice. Four linear, timed sections — not module-adaptive. Science is optional on the enhanced ACT. Your composite is the rounded average of English, Math, and Reading only.</p>'
-      +'<div class="card soft" style="text-align:left"><div class="stack" style="gap:9px">'
-        +'<div class="between"><span>📝 English</span><span class="mono tiny muted">40 Q · 35 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>🧮 Math</span><span class="mono tiny muted">41 Q · 50 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>📚 Reading</span><span class="mono tiny muted">27 Q · 40 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>🔬 Science</span><span class="mono tiny muted">34 Q · 40 min · optional</span></div>'
-      +'</div></div>'
+      +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">'+esc(BANKAPI.FULL_TEST_TITLE)+'</div>'
+      +'<h1 style="margin-top:2px">'+shown.n+' questions · '+shown.label+'</h1>'
+      +'<p class="muted">Core is '+core.n+' questions and '+core.label+'. With Science it is '+full.n+' questions and '+full.label+'. Section working time only. The real test adds instructions and a break.</p>'
+      +'<p class="muted">The reviewed bank cannot fill every section from whole passages yet, so this is timing practice, not a cleared ACT form. A section starts only when its questions fit the real count. Passage sections stay in whole passages, in order.</p>'
+      +'<div class="card soft" style="text-align:left"><div class="stack" style="gap:9px">'+rows+'</div></div>'
       +'<label class="age-check" style="justify-content:flex-start;margin:4px 0 0"><input type="checkbox" data-act="includeScience"'+(withSci?" checked":"")+'> Include Science (optional on the enhanced ACT)</label>'
-      +'<p class="tiny muted">Each section is timed; when the clock runs out it submits automatically. Composite = English + Math + Reading. Official practice lives on ACT.org.</p>'
-      +'<button class="btn" data-act="beginTest" style="margin-top:6px">Start the test →</button>'
+      +'<p class="tiny muted">'+(ready.length?("Start runs "+ready.map(function(p){return p.def.name;}).join(" then ")+". The other sections stay closed instead of being padded with random questions."):"No full section can be built yet.")+'</p>'
+      +'<p class="tiny muted">Free official tests: <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free ACT test prep</a>.</p>'
+      +'<button class="btn" data-act="beginTest" style="margin-top:6px"'+(ready.length?"":" disabled")+'>Start timing practice →</button>'
+      +'<button class="btn ghost small" data-act="quitTest">Not now</button></div>';
+  }
+  if(t.phase==="blocked"){
+    var blocked=actSecDef(t.blockedId||t.section);
+    var why=sectionForm(blocked.id);
+    return '<div class="pad stack center" style="min-height:90vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
+      +'<div class="eyebrow" style="color:var(--sun1)">'+esc(BANKAPI.FULL_TEST_TITLE)+'</div>'
+      +'<h1>'+blocked.ico+" "+blocked.name+'</h1>'
+      +'<p class="muted">'+blocked.present+' questions · '+blocked.min+' min · timer '+fmtClock(actSecLimit(blocked.id))+'</p>'
+      +'<div class="card" style="text-align:left"><p>'+esc(why.reason||"Not enough reviewed passages for a full section yet.")+'</p>'
+      +'<p class="tiny muted" style="margin-top:8px">The timer above is the real section length. It does not start, because a shorter random set would not be this section.</p></div>'
+      +'<p class="tiny muted">Use <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free official practice tests</a> for a complete form.</p>'
+      +'<button class="btn" data-act="startFullTest">Back to timing practice</button>'
       +'<button class="btn ghost small" data-act="quitTest">Not now</button></div>';
   }
   if(t.phase==="secInterstitial"){
-    var secs=actSectionsFor(t);
-    var done=actSecDef(t.section).name, nxt=secs[t.si+1]?secs[t.si+1].name:"";
+    var runIds=t.run||[];
+    var done=actSecDef(t.section).name, nxt=runIds[t.si+1]?actSecDef(runIds[t.si+1]).name:"";
     return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
       +'<div style="font-size:48px">✅</div><h1>'+done+' complete</h1>'
       +'<p class="muted">Nice work. Up next: <b>'+nxt+'</b> — one timed section.</p>'
@@ -1657,8 +1714,8 @@ function viewTest(){
       return '<button class="opt'+(t.selected===o.k?" pick":"")+'" data-act="testPick" data-arg="'+o.k+'"><span class="key">'+o.k+'</span><span>'+nl(o.t)+'</span></button>';
     }).join("")+'</div>';
   }
-  var allSecs=actSectionsFor(t);
-  var last=(t.qi>=t.queue.length-1 && t.si>=allSecs.length-1);
+  var runNow=t.run||actSectionsFor(t).map(function(s){ return s.id; });
+  var last=(t.qi>=t.queue.length-1 && t.si>=runNow.length-1);
   var canNext=(q.type==="grid" || t.selected!=null);
   body+='<button class="btn" data-act="testNext"'+(canNext?"":" disabled")+'>'+(last?"Finish test →":"Next →")+'</button></div>';
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
@@ -1850,6 +1907,7 @@ var ACTIONS={
   genAgain:function(){ var r=state.lastResult; if(r&&r.genReq) startGenSession(r.genReq.skill, r.genReq.count); },
   startFullTest:function(){ startFullTest(); },
   beginTest:function(){ beginTest(); },
+  startSection:function(id){ startSection(id); },
   testPick:function(k){ if(state.test){ state.test.selected=k; save(); render(); } },
   testNext:function(){ testNext(); },
   testContinue:function(){ testContinue(); },

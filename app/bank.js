@@ -342,7 +342,7 @@
         ok: false,
         ids: [],
         units: [],
-        reason: "Not enough reviewed passages for a full " + def.name + " section yet. Try a Reading drill, or use ACT's free official practice tests."
+        reason: "Not enough reviewed passages for a full " + def.name + " section yet. Try a drill, or use ACT's free official practice tests."
       };
     }
     chosen.sort(function (a, b) { return a.formSlot - b.formSlot || (a.id < b.id ? -1 : 1); });
