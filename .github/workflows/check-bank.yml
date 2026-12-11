@@ -1,0 +1,24 @@
+name: Check bank
+
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Question bank, generators, and content version
+        env:
+          BASE_REF: origin/${{ github.base_ref }}
+        run: |
+          node scripts/test-generators.mjs
+          node scripts/test-quarantine.mjs
+          node scripts/validate-bank.mjs
+          node scripts/test-assembly.mjs
+          node scripts/check-content-version.mjs

@@ -11,5 +11,6 @@ Use official ACT practice first. Then climb here about 15 minutes a day. Then of
 - Source (MIT): https://github.com/climb-higher/climb-act
 - Pledge (students never pay): https://climb-higher.github.io/climb-act/pledge.html
 - Privacy: https://climb-higher.github.io/climb-act/privacy.html
+- Sources and credits: https://climb-higher.github.io/climb-act/credits.html
 
 ACT® is a trademark of ACT Education Corp., which is not affiliated with, and does not endorse, this product/site.
