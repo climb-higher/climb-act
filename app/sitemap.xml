@@ -6,6 +6,11 @@
     <priority>1.0</priority>
   </url>
   <url>
+    <loc>https://climb-higher.github.io/climb-act/credits.html</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://climb-higher.github.io/climb-act/pledge.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>

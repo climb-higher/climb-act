@@ -58,11 +58,43 @@ G["inequalities"]=function(){
   var exp=(b===0?"":"Subtract "+b+": "+a+"x "+op+" "+(c-b)+". ")+"Divide by "+a+" (positive, so the sign stays): x "+op+" "+k+".";
   return build(stem, "x "+op+" "+k, ["x "+flip[op]+" "+k, "x "+op+" "+(k+1), "x "+op+" "+(k-1)], exp, 3);
 };
+// Compare answer choices as sorted root multisets so "x = 2, x = -2" and
+// "x = -2, x = 2" count as the same choice (the old negated-pair distractor).
+function quadLabel(a,b){ return "x = "+a+", x = "+b; }
+function rootSet(label){
+  var nums=[], re=/x\s*=\s*(-?\d+)/g, m;
+  while((m=re.exec(String(label)))) nums.push(parseInt(m[1],10));
+  if(!nums.length) return String(label);
+  nums.sort(function(a,b){ return a-b; });
+  return nums.join(",");
+}
 G["quadratics"]=function(){
-  var r1=nz(-6,6), r2=nz(-6,6), p=-(r1+r2), q=r1*r2;
+  var r1=nz(-6,6), r2=nz(-6,6), guard=0;
+  while(r1===r2 && guard<40){ r2=nz(-6,6); guard++; }
+  if(r1===r2) r2 = r1 > 0 ? -r1 : 1;
+  var p=-(r1+r2), q=r1*r2;
   var stem="What are the solutions to x²"+polyTerm(p,"x")+polyTerm(q,"")+" = 0?";
   var exp="Factor: (x"+fmtAdd(-r1)+")(x"+fmtAdd(-r2)+") = 0, so x = "+r1+" or x = "+r2+".";
-  return build(stem, "x = "+r1+", x = "+r2, ["x = "+(-r1)+", x = "+(-r2), "x = "+r1+", x = "+(-r2), "x = "+(r1+1)+", x = "+r2], exp, 4);
+  var correct=quadLabel(r1,r2);
+  var candidates=[
+    quadLabel(-r1,-r2),
+    quadLabel(r1,-r2),
+    quadLabel(-r1,r2),
+    quadLabel(r1+1,r2),
+    quadLabel(r1,r2+1),
+    quadLabel(r1-1,r2),
+    quadLabel(r1,r1),
+    quadLabel(r2,r2),
+    quadLabel(r1+2,r2-1)
+  ];
+  var seen={}; seen[rootSet(correct)]=1;
+  var ds=[];
+  for(var i=0;i<candidates.length && ds.length<3;i++){
+    var key=rootSet(candidates[i]);
+    if(seen[key]) continue;
+    seen[key]=1; ds.push(candidates[i]);
+  }
+  return build(stem, correct, ds, exp, 4);
 };
 G["equiv-expr"]=function(){
   var a=nz(-6,6), b=nz(-6,6), s=a+b, p=a*b;
@@ -200,18 +232,18 @@ G["boundaries"]=function(){
 
 var SVA=[
  {head:"The box of old photographs", num:"s", tail:"in the attic"},
- {head:"The players on the winning team", num:"p", tail:"from the coach"},
+ {head:"The players on the winning team", num:"p", tail:"waiting for instructions from the coach"},
  {head:"The list of required materials", num:"s", tail:"on the syllabus"},
  {head:"The results of the survey", num:"p", tail:"surprising to the researchers"},
- {head:"Each of the students", num:"s", tail:"a laptop"},
- {head:"The flock of geese", num:"s", tail:"over the lake every autumn"},
+ {head:"Each of the students", num:"s", tail:"assigned to the robotics lab"},
+ {head:"The flock of geese", num:"s", tail:"flying over the lake every autumn"},
  {head:"The cabinets in the new kitchen", num:"p", tail:"a soft grey"},
  {head:"The bouquet of roses", num:"s", tail:"on the table"},
  {head:"The engineers on the project", num:"p", tail:"reviewing the final design"},
  {head:"The collection of rare coins", num:"s", tail:"worth a small fortune"},
  {head:"The stack of unread reports", num:"s", tail:"growing taller by the day"},
  {head:"The dancers in the front row", num:"p", tail:"perfectly in step"},
- {head:"The bowl of ripe strawberries", num:"s", tail:"gone by noon"},
+ {head:"The bowl of ripe strawberries", num:"s", tail:"on the counter"},
  {head:"The delegates from each country", num:"p", tail:"seated in alphabetical order"},
  {head:"The bundle of old letters", num:"s", tail:"tied with a faded ribbon"},
  {head:"The trees along the riverbank", num:"p", tail:"heavy with spring blossoms"},
@@ -576,7 +608,12 @@ G["geometry"]=function(){ return pick([0,1])?G["circles"]():G["area-volume"](); 
 })();
 (function(){
   var nl=G["nonlinear-func"], q=G["quadratics"], eq=G["equiv-expr"];
-  G["nonlinear-func"]=function(){ var r=ri(0,2); return r===0?nl():(r===1?q():eq()); };
+  G["nonlinear-func"]=function(){
+    // QUARANTINE holds the quadratic family out of every route, including this mix.
+    var hold = (typeof window!=="undefined" && window.CLIMB_FLAGS && window.CLIMB_FLAGS.QUARANTINE);
+    if(hold){ return pick([0,1])===0 ? nl() : eq(); }
+    var r=ri(0,2); return r===0?nl():(r===1?q():eq());
+  };
 })();
 (function(){
   var lin=G["lin-eq"], ineq=G["inequalities"];
@@ -608,9 +645,16 @@ G["concision"]=function(){
   return build("Which choice expresses the idea most clearly and concisely?", e.short, e.d.concat([e.wordy]), "The concise version says the same thing without extra words: “"+e.short+".”", 3);
 };
 
+function svaLine(e, verb){ return e.head+" "+verb+" "+e.tail+"."; }
 window.ASCEND_GEN = {
   gens:G,
   has:function(sk){ return typeof G[sk]==="function"; },
-  make:function(sk){ return G[sk] ? G[sk]() : null; }
+  make:function(sk){
+    if(sk==="quadratics" && typeof window!=="undefined" && window.CLIMB_FLAGS && window.CLIMB_FLAGS.QUARANTINE) return null;
+    return G[sk] ? G[sk]() : null;
+  },
+  rootSet:rootSet,
+  svaRows:SVA,
+  svaLine:svaLine
 };
 })();

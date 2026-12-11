@@ -1,0 +1,531 @@
+{
+  "manifest_version": 1,
+  "generated": "2026-12-11",
+  "generated_by": "ACT Gamified App (AI agent), drafts only; human review pending",
+  "policy": {
+    "no_official_act_items": true,
+    "rules": [
+      "CC/PD may be used verbatim with attribution",
+      "non-CC sources: ideas only, never wording",
+      "every item and passage carries a prov record"
+    ]
+  },
+  "passages": [
+    {
+      "id": "cact-rd-lit-001",
+      "section": "reading",
+      "title": "A White Heron (excerpt)",
+      "words": 690,
+      "origin": "public-domain",
+      "source_title": "A White Heron, in The Best Stories of Sarah Orne Jewett, Vol. 2 (Houghton Mifflin, 1925); story first published 1886",
+      "author": "Sarah Orne Jewett (1849-1909)",
+      "source_url": "https://www.gutenberg.org/ebooks/74980",
+      "text_url": "https://www.gutenberg.org/cache/epub/74980/pg74980.txt",
+      "license": "Public domain in the United States (published before 1931)",
+      "license_url": "https://www.copyright.gov/help/faq/faq-duration.html",
+      "platform_terms_url": "https://www.gutenberg.org/policy/license.html",
+      "use": "verbatim-excerpt",
+      "changes": "Paragraphs 1, 3, 8 and 9 of Section II of the 1886 story used verbatim; paragraphs 2, 4-7 omitted (omission marked [. . .] once); line breaks joined. Headnote written by Climb ACT. The transcription header, footer, trademark, and license boilerplate were removed and are not included in the app.",
+      "attribution": "Excerpt from \"A White Heron\" by Sarah Orne Jewett, first published in 1886. Public domain in the United States.",
+      "retrieved": "2026-12-11",
+      "created": "2026-12-11",
+      "shipped_source_title": "A White Heron, by Sarah Orne Jewett, first published in 1886",
+      "shipped_source_url": null,
+      "shipped_attribution": "Excerpt from \"A White Heron\" by Sarah Orne Jewett, first published in 1886. Public domain in the United States.",
+      "retrieval_note": "Retrieved 2026-12-11 from Project Gutenberg eBook #74980 (source_url and text_url). The Project Gutenberg name, trademark, and license boilerplate are not included in the app. The in-app citation is the 1886 publication, which is what the Project Gutenberg License requires when that license text is omitted."
+    },
+    {
+      "id": "cact-rd-nsc-001",
+      "section": "reading",
+      "title": "From Continental Drift to Plate Tectonics",
+      "words": 765,
+      "origin": "us-government-work",
+      "source_title": "This Dynamic Earth: The Story of Plate Tectonics, section 'Historical perspective' (USGS, 1996; online edition v1.20)",
+      "author": "W. Jacquelyne Kious and Robert I. Tilling, U.S. Geological Survey",
+      "source_url": "https://pubs.usgs.gov/gip/dynamic/historical.html",
+      "license": "U.S. public domain (USGS-authored information; 17 U.S.C. 105)",
+      "license_url": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "use": "verbatim-excerpt",
+      "changes": "Three consecutive text paragraphs used verbatim; the opening two paragraphs, an image caption between paragraphs 1 and 2, and figure links omitted. No wording changed. Headnote written by Climb ACT.",
+      "attribution": "Excerpted from Kious, W.J., and Tilling, R.I., This Dynamic Earth: The Story of Plate Tectonics (U.S. Geological Survey, 1996). Public domain.",
+      "retrieved": "2026-12-11",
+      "created": "2026-12-11"
+    },
+    {
+      "id": "cact-rd-hum-001",
+      "section": "reading",
+      "title": "Four Notes",
+      "words": 626,
+      "origin": "original",
+      "source_title": "Original passage",
+      "author": "Climb ACT content team (drafted by the ACT Gamified App AI agent; human review pending)",
+      "source_url": null,
+      "license": "CC BY 4.0 (project-original content, per content-bank/LICENSE-DATA)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "original",
+      "changes": "n/a",
+      "attribution": "Climb ACT original passage, CC BY 4.0.",
+      "inspiration": "General idea that jazz improvisers learn vocabulary by imitation; no source text consulted or paraphrased.",
+      "retrieved": null,
+      "created": "2026-12-11"
+    },
+    {
+      "id": "cact-rd-ssc-001",
+      "section": "reading",
+      "title": "Parking Minimums (paired passages)",
+      "words": 499,
+      "origin": "original",
+      "source_title": "Original paired passages",
+      "author": "Climb ACT content team (drafted by the ACT Gamified App AI agent; human review pending)",
+      "source_url": null,
+      "license": "CC BY 4.0 (project-original content)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "original",
+      "changes": "n/a",
+      "attribution": "Climb ACT original passages, CC BY 4.0.",
+      "inspiration": "Widely discussed urban-policy debate over minimum parking requirements; contains no statistics or quotations from any source.",
+      "retrieved": null,
+      "created": "2026-12-11"
+    },
+    {
+      "id": "cact-en-001",
+      "section": "english",
+      "title": "The Quiet Survey",
+      "words": 303,
+      "origin": "original",
+      "source_title": "Original passage",
+      "author": "Climb ACT content team (drafted by the ACT Gamified App AI agent; human review pending)",
+      "changes": "n/a",
+      "attribution": "Climb ACT original passage, CC BY 4.0.",
+      "source_url": null,
+      "license": "CC BY 4.0 (project-original content)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "use": "original",
+      "created": "2026-12-11",
+      "retrieved": null,
+      "inspiration": "Generic school data-project scenario; no source consulted."
+    }
+  ],
+  "items": [
+    {
+      "id": "cact-rd-lit-001-q1",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q2",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q3",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q4",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q5",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q6",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q7",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q8",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-lit-001-q9",
+      "passage_id": "cact-rd-lit-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q1",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q2",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q3",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q4",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q5",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q6",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q7",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q8",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-nsc-001-q9",
+      "passage_id": "cact-rd-nsc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "verbatim-excerpt"
+    },
+    {
+      "id": "cact-rd-hum-001-q1",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q2",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q3",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q4",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q5",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q6",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q7",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q8",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-hum-001-q9",
+      "passage_id": "cact-rd-hum-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q1",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q2",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q3",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q4",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q5",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q6",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q7",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q8",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-rd-ssc-001-q9",
+      "passage_id": "cact-rd-ssc-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q1",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q2",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q3",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q4",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q5",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q6",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q7",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q8",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q9",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    },
+    {
+      "id": "cact-en-001-q10",
+      "passage_id": "cact-en-001",
+      "item_author": "Climb ACT content team (drafted by the ACT Gamified App AI agent, Dec 11 2026)",
+      "item_license": "CC BY 4.0",
+      "item_license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "review_status": "draft-needs-human-blind-solve",
+      "passage_use": "original"
+    }
+  ],
+  "licenses_referenced": {
+    "CC BY 4.0": "https://creativecommons.org/licenses/by/4.0/",
+    "US public domain - duration": "https://www.copyright.gov/help/faq/faq-duration.html",
+    "USGS copyrights and credits": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+    "Project Gutenberg license": "https://www.gutenberg.org/policy/license.html"
+  }
+}

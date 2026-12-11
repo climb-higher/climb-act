@@ -318,6 +318,13 @@
   .info-row .val{font-weight:600}
   .divline{height:1px;background:var(--line);margin:4px 0}
   .badge-note{font-size:11px;color:var(--faint);background:var(--bg2);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+  .update-banner{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:80;max-width:440px;width:calc(100% - 24px);
+    background:#1b2247;border:1px solid var(--sun1);color:var(--text);border-radius:14px;padding:12px 14px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .update-banner button{width:auto;padding:8px 12px}
+  u.qmark{text-underline-offset:3px}
+  u.qmark::before{content:"[" attr(data-q) "] "; font-weight:800; color:var(--sun1); font-size:.8em}
+  u.u-on{background:rgba(255,196,107,.28);border-radius:3px}
   .stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
   .stat{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:13px}
   .stat .big{font-size:24px;font-weight:800;font-family:var(--mono)}
@@ -391,7 +398,11 @@
 </noscript>
 <div id="toasts"></div>
 
+<script src="flags.js"></script>
+<script src="version.js"></script>
 <script src="data.js"></script>
+<script src="starter-data.js"></script>
+<script src="bank.js"></script>
 <script src="generators.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -408,8 +419,15 @@
 /* ---------- Skill taxonomy (Section > Domain > Skill) ---------- */
 /* Content comes from data.js (window.ASCEND_DATA) — add or swap questions there. */
 var D = window.ASCEND_DATA || {skills:{},sections:{},questions:[]};
-var SKILLS = D.skills, SECTIONS = D.sections, Q = D.questions, LESSONS = D.lessons || [];
-var QBY = {}; Q.forEach(function(q){ (QBY[q.skill]=QBY[q.skill]||[]).push(q); });
+var FLAGS = window.CLIMB_FLAGS || {};
+var BANKAPI = window.CLIMB_BANK;
+var BANK = BANKAPI.prepare(D, window.CLIMB_STARTER || {passages:[],items:[]}, FLAGS);
+var SKILLS = D.skills, SECTIONS = D.sections, LESSONS = D.lessons || [];
+var PASSAGES = BANK.passages;
+var Q = BANK.enabled;                 // practice and full sections use this list only
+var QBY = BANK.bySkill;
+function findQ(id){ return BANK.byId[id] || null; }
+function itemAllowed(q, route){ return BANKAPI.itemAllowed(q, route); }
 var GEN = (window.ASCEND_GEN && window.ASCEND_GEN.gens) || {};   // procedural question generators
 
 /* ---------- Achievements ---------- */
@@ -443,7 +461,6 @@ function avatarBg(){ return AVATAR_BGS[(state.profile.avatarBg||0)%AVATAR_BGS.le
 function prettyName(u){ return ((u||"").replace(/[_.\-]+/g," ").replace(/\b\w/g,function(c){return c.toUpperCase();}).trim())||u; }
 function friendAvatar(f){ return f.climber || CLIMBERS[hashStr(f.u)%CLIMBERS.length]; }
 function friendBg(f){ return AVATAR_BGS[(f.avatarBg!=null?f.avatarBg:hashStr(f.u+"bg")%AVATAR_BGS.length)]; }
-function friendPredicted(f){ return clamp(Math.round(18+levelFromXp(f.xp)+(hashStr(f.u+"s")%8)),1,36); }
 function friendAcc(f,sec){ return 58+hashStr(f.u+sec)%38; }   // 58–95%
 function friendStreak(f){ return hashStr(f.u+"st")%28; }
 var state = null;
@@ -460,7 +477,7 @@ function defaultState(){
     genSetup:{sec:"math",skill:"lin-eq",count:10},
     achievements:{},
     friends:[],   // new accounts start with no friends — add people by username in the Friends tab
-    tutor:[{who:"bot",text:"Hi! I'm <b>Sherpa</b>, your AI study guide. Ask me anything about the ACT — a concept, a strategy, or 'what should I study next?'"}],
+    tutor:[{who:"bot",text:"Hi! I'm <b>Sherpa</b>, the study guide. I can explain section timing, pacing, how the real 1–36 scale works, and a short list of skills: commas, transitions, slope, percent, and quadratics. I can't answer questions outside that list."}],
     settings:{reducedMotion:false},
     session:null, lastResult:null
   };
@@ -642,7 +659,7 @@ function startGuest(){
   }
   guestOpenOnHome();
   applyChrome(); save(); render();
-  toast("⛰️","You're in","No account needed. Save later if you want this climb on other devices.");
+  toast("⛰️","You're in","Progress is saved on this device only.");
 }
 
 /* ---------- Helpers ---------- */
@@ -671,7 +688,39 @@ function mathfmt(t){
   t=t.replace(/\\([A-Za-z]+)/g,"$1");
   return t;
 }
-function nl(s){ return mathfmt(esc(String(s))).replace(/\[Image:\s*([^\]]+)\]/g, '<img src="$1" alt="" style="max-width:100%;border-radius:10px;margin:8px 0">').replace(/\n/g,"<br>"); }
+function nl(s, activeAnchor){
+  s=String(s==null?"":s);
+  var imgs=[], unders=[];
+  s=s.replace(/\[Image:\s*([^\]|]+?)(?:\s*\|\s*([^\]]+))?\]/g, function(_, src, alt){
+    var a=(alt&&String(alt).trim())||"Figure accompanying this question";
+    imgs.push('<img src="'+esc(String(src).trim())+'" alt="'+esc(a)+'" style="max-width:100%;border-radius:10px;margin:8px 0">');
+    return "\u0001IMG"+(imgs.length-1)+"\u0001";
+  });
+  s=s.replace(/\[\[(\d+)\|([\s\S]*?)\]\]/g, function(_, n, inner){
+    var on=activeAnchor!=null && String(activeAnchor)===String(n);
+    unders.push('<u class="qmark'+(on?" u-on":"")+'" data-q="'+n+'">'+esc(inner)+'</u>');
+    return "\u0001U"+(unders.length-1)+"\u0001";
+  });
+  var html=mathfmt(esc(s)).replace(/\n/g,"<br>");
+  html=html.replace(/\u0001IMG(\d+)\u0001/g, function(_, i){ return imgs[+i]; });
+  html=html.replace(/\u0001U(\d+)\u0001/g, function(_, i){ return unders[+i]; });
+  return html;
+}
+function passageParts(q){
+  if(!q) return null;
+  if(q.passageId && PASSAGES[q.passageId]){
+    var p=PASSAGES[q.passageId];
+    return {headnote:p.headnote||"", text:p.text||"", anchor:q.anchor!=null?q.anchor:null};
+  }
+  if(q.passage) return {headnote:"", text:q.passage, anchor:null};
+  return null;
+}
+function passageHtml(q){
+  var p=passageParts(q);
+  if(!p || !p.text) return "";
+  var head=p.headnote?'<div class="tiny muted" style="margin-bottom:8px">'+esc(p.headnote)+'</div>':'';
+  return '<div class="passage">'+head+nl(p.text, p.anchor)+'</div>';
+}
 function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; } return a; }
 function todayStr(){ var d=new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
 function ydayStr(){ var d=new Date(Date.now()-864e5); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
@@ -683,16 +732,16 @@ var LEVEL_TITLES=["Trailhead Rookie","Day Hiker","Trekker","Scrambler","Ridge Ru
 function levelTitle(L){ return LEVEL_TITLES[Math.min(L-1,LEVEL_TITLES.length-1)]; }
 function overallMastery(){ var t=0,n=0; for(var k in SKILLS){ t+=(state.mastery[k]||0); n++; } return n?t/n:0; }
 function sectionMastery(sec){ var t=0,n=0; for(var k in SKILLS){ if(SKILLS[k].sec===sec){ t+=(state.mastery[k]||0); n++; } } return n?Math.round(t/n):0; }
-var MASTER_BONUS=1;   // predicted-score points added per skill mastered (a 10/10 on its Learn quiz)
 function masteredCount(){ var n=0, m=state.mastered||{}; for(var k in m){ if(m[k]) n++; } return n; }
-function predictedScore(){   // starts at your current score; only rises when you master skills (+1 each)
-  var cur=state.profile.currentScore;
-  return clamp(cur + MASTER_BONUS*masteredCount(), cur, 36);
-}
-// The mountain is the ACT score scale: base = 1, peak = 36.
+// The mountain scale runs from 1 to 36. The flag is a goal the student sets.
+// The climber moves with mastery from 1 toward that goal, and never shows a predicted score.
 var SCORE_MIN=1, SCORE_MAX=36;
-function scoreFrac(s){ return clamp((s-SCORE_MIN)/(SCORE_MAX-SCORE_MIN),0,1); }  // 1 -> base(0), 36 -> peak(1)
-function climbFrac(){ return scoreFrac(predictedScore()); }                       // climber sits at the predicted score's height
+function scoreFrac(s){ return clamp((s-SCORE_MIN)/(SCORE_MAX-SCORE_MIN),0,1); }
+function climbFrac(){
+  var goal=clamp(state.profile.targetScore||SCORE_MAX, SCORE_MIN, SCORE_MAX);
+  var along=SCORE_MIN + (overallMastery()/100) * (goal - SCORE_MIN);
+  return scoreFrac(along);
+}
 
 /* ---------- Toasts ---------- */
 function toast(em,title,sub){
@@ -711,6 +760,7 @@ function siteFooter(){
       +'<a href="privacy.html">Privacy</a>'
       +'<a href="terms.html">Terms</a>'
       +'<a href="pledge.html">Students never pay</a>'
+      +'<a href="credits.html">Sources</a>'
     +'</div>'
     +'<p class="legal-open">Unofficial items from Enhanced ACT-Style OER Question Bank v1.0.0 (CC BY 4.0; some NAEP public domain). Not official ACT items.</p>'
     +'</footer>';
@@ -718,7 +768,7 @@ function siteFooter(){
 function resourcesCard(afterTest){
   return '<div class="card res-card"><div class="eyebrow">Resources</div>'
     +(afterTest?'<p class="tiny muted" style="margin-top:8px">This is unofficial. Confirm with official practice on ACT.org.</p>':'')
-    +'<p class="tiny muted" style="margin-top:8px">After one <a href="https://www.act.org/" target="_blank" rel="noopener">official ACT® practice test</a> on ACT.org, climb 15 min/day here; take official practice again. Unofficial, not a replacement.</p>'
+    +'<p class="tiny muted" style="margin-top:8px">After one <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">free official ACT practice test</a>, climb 15 min/day here, then take official practice again. Unofficial, not a replacement.</p>'
     +'<p class="tiny muted" style="margin-top:8px">Fee waivers: ask your counselor. Waiver info lives on <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a>.</p>'
     +'<p class="tiny muted" style="margin-top:8px">FAFSA typically opens October 1.</p>'
     +'</div>';
@@ -726,7 +776,8 @@ function resourcesCard(afterTest){
 function chrome(body, tab){ return siteHeader(tab)+'<div class="container">'+body+'</div>'+siteFooter(); }
 function siteHeader(tab){
   var L=levelFromXp(state.xp);
-  var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Tutor"],["profile","Dashboard"]];
+  var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Study guide"],["profile","Dashboard"]];
+  if(!FLAGS.FRIENDS) items=items.filter(function(x){ return x[0]!=="friends"; });
   var nav=items.map(function(x){ return '<button class="navlink'+(tab===x[0]?" on":"")+'" data-act="go" data-arg="'+x[0]+'">'+x[1]+'</button>'; }).join("");
   return '<header class="site-header"><div class="hwrap">'
     +'<div class="brand" data-act="go" data-arg="home"><span class="logo">⛰️</span><span class="wordmark">Climb ACT</span></div>'
@@ -763,7 +814,7 @@ var prevFrac=null;
 function h2r(h){ h=h.replace("#",""); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
 function mix(a,b,t){ var x=h2r(a),y=h2r(b); return "rgb("+Math.round(x[0]+(y[0]-x[0])*t)+","+Math.round(x[1]+(y[1]-x[1])*t)+","+Math.round(x[2]+(y[2]-x[2])*t)+")"; }
 function mountainSVG(){
-  var frac=climbFrac();   // climber height = predicted score on the 1 (base) → 36 (peak) scale
+  var frac=climbFrac();   // mastery, from 1 up toward the goal the student set
   var tgtPos=pointAt(STRAIL,scoreFrac(state.profile.targetScore));   // your goal, marked on the climb
   // Sky shifts from deep night (0) toward a sunrise summit (1)
   var top=mix("#080d24","#12224e",frac), midc=mix("#141a44","#5c3f7d",frac), low=mix("#241a3f","#ff9a5b",frac);
@@ -834,21 +885,21 @@ function viewOnboarding(){
       +'<p class="muted">Turn practice into a climb. Every skill you master lifts you toward your summit.</p>'
       +'<div class="field" style="text-align:left"><label>What should we call you?</label>'
       +'<input id="i_name" type="text" placeholder="Your name" value="'+esc(p.name)+'" autocomplete="off"></div>'
-      +'<div class="field" style="text-align:left"><label>Pick a username (friends add you by this)</label>'
+      +'<div class="field" style="text-align:left"><label>Pick a username'+(FLAGS.FRIENDS?' (friends add you by this)':'')+'</label>'
       +'<input id="i_user" type="text" placeholder="e.g. trailrunner22" value="'+esc(p.username)+'" autocomplete="off"></div>'
       +'</div>';
   } else if(st===1){
-    body='<div class="stack"><span class="eyebrow">Step 2 · Your starting point</span>'
-      +'<h1>What\'s a recent practice number?</h1>'
-      +'<p class="muted">Use an unofficial practice number — not an official ACT® exam score. This sets where your climber starts on the mountain.</p>'
-      +'<div class="card center"><div class="mono" id="cur_val" style="font-size:44px;font-weight:800;color:var(--sun1)">'+p.currentScore+'</div><div class="muted tiny">out of 36</div>'
+    body='<div class="stack"><span class="eyebrow">Step 2 · A note, not a score</span>'
+      +'<h1>Save a practice note</h1>'
+      +'<p class="muted">If you have a recent practice number, you can keep it here. It does not place you on the mountain, and it is not a predicted ACT score.</p>'
+      +'<div class="card center"><div class="mono" id="cur_val" style="font-size:44px;font-weight:800;color:var(--sun1)">'+p.currentScore+'</div><div class="muted tiny">1–36 scale, saved as a note</div>'
       +'<input id="i_cur" type="range" min="1" max="36" step="1" value="'+p.currentScore+'" style="width:100%;margin-top:12px" data-live="cur_val"></div>'
       +'</div>';
   } else if(st===2){
-    body='<div class="stack"><span class="eyebrow">Step 3 · Your summit</span>'
-      +'<h1>What number are you climbing toward?</h1>'
-      +'<p class="muted">This becomes the peak of your mountain. Make it a stretch you believe in.</p>'
-      +'<div class="card center"><div class="mono" id="tgt_val" style="font-size:44px;font-weight:800;color:var(--sun3)">'+p.targetScore+'</div><div class="muted tiny">out of 36</div>'
+    body='<div class="stack"><span class="eyebrow">Step 3 · Your goal</span>'
+      +'<h1>Set the number you are climbing toward</h1>'
+      +'<p class="muted">Goal: a number on the 1–36 scale. You set this. Mastering skills moves the climber from 1 toward that flag. It is not a predicted score.</p>'
+      +'<div class="card center"><div class="mono" id="tgt_val" style="font-size:44px;font-weight:800;color:var(--sun3)">'+p.targetScore+'</div><div class="muted tiny">Goal: you set this</div>'
       +'<input id="i_tgt" type="range" min="1" max="36" step="1" value="'+p.targetScore+'" style="width:100%;margin-top:12px" data-live="tgt_val"></div>'
       +'</div>';
   } else if(st===3){
@@ -862,7 +913,7 @@ function viewOnboarding(){
       +'<h1>Choose your climber</h1>'
       +'<div class="climber-pick">'+CLIMBERS.map(function(c){ return '<div class="cp '+(p.climber===c?"sel":"")+'" data-act="climber" data-arg="'+c+'">'+c+'</div>'; }).join("")+'</div>'
       +'<div class="card soft" style="margin-top:8px"><div class="row"><div style="font-size:30px">'+p.climber+'</div>'
-      +'<div style="text-align:left"><b>'+(esc(p.name)||"Climber")+'</b><div class="muted tiny">Goal '+p.currentScore+' → '+p.targetScore+' · '+p.dailyGoal+' questions/day</div></div></div></div>'
+      +'<div style="text-align:left"><b>'+(esc(p.name)||"Climber")+'</b><div class="muted tiny">Goal: '+p.targetScore+' (you set this) · '+p.dailyGoal+' questions/day</div></div></div></div>'
       +'</div>';
   }
   var nextLabel = st>=4 ? "Start climbing →" : "Continue →";
@@ -877,25 +928,24 @@ function viewOnboarding(){
 
 /* ----- Home ----- */
 function viewHome(){
-  var pred=predictedScore(), p=state.profile, L=levelFromXp(state.xp);
-  var lo=Math.max(1,pred-1), hi=Math.min(36,pred+1);
+  var p=state.profile, L=levelFromXp(state.xp);
   var xpInto=state.xp-xpForLevel(L), xpSpan=xpForLevel(L+1)-xpForLevel(L);
   var goalPct=clamp(Math.round(state.todayCount/p.dailyGoal*100),0,100);
   return '<div class="pad stack">'
     +'<div class="between"><div><div class="eyebrow">Your climb</div><h2>'+(isGuest()||!p.name||p.name==="Climber"?"Hi ACT Climber":("Hi, "+esc(p.name)))+' 👋</h2><div class="muted" style="margin-top:4px">ACT Bolder.</div></div>'
       +'<div class="ring" data-v="'+goalPct+'%" style="--p:'+goalPct+'" title="Today\'s goal"></div></div>'
     +'<div class="mtn-wrap">'+mountainSVG()
-      +'<div class="goal-badge"><div class="tiny muted">🎯 GOAL</div><div class="mono" style="font-weight:800;color:var(--sun1)">'+p.targetScore+'</div></div>'
-      +'<div class="mtn-cap"><div><div class="tiny muted">Climb progress</div><div class="mono" style="font-size:22px;font-weight:800">'+lo+'–'+hi+'</div></div>'
-        +'<div style="text-align:right"><div class="tiny muted">Overall mastery</div><div class="mono" style="font-size:18px;font-weight:800;color:var(--good)">'+Math.round(overallMastery())+'%</div></div></div>'
+      +'<div class="goal-badge"><div class="tiny muted">Goal: '+p.targetScore+'</div><div class="tiny" style="font-weight:700;color:var(--sun1)">you set this</div></div>'
+      +'<div class="mtn-cap"><div><div class="tiny muted">Toward your goal</div><div class="mono" style="font-size:22px;font-weight:800">'+Math.round(overallMastery())+'%</div></div>'
+        +'<div style="text-align:right"><div class="tiny muted">Goal: '+p.targetScore+'</div><div class="tiny">you set this</div></div></div>'
     +'</div>'
     +'<div class="card soft"><div class="between"><div><b>Level '+L+'</b> · <span class="muted">'+esc(levelTitle(L))+'</span></div>'
       +'<div class="mono tiny muted">'+xpInto+' / '+xpSpan+' XP</div></div>'
       +'<div class="bar xp" style="margin-top:9px"><i style="width:'+clamp(xpInto/xpSpan*100,3,100)+'%"></i></div></div>'
-    +(isGuest()?'<div class="card guest-banner"><div class="between" style="align-items:flex-start;gap:12px"><div><b>Climb now, save later</b><div class="muted tiny" style="margin-top:4px">Your progress stays on this device. Create a free account when you want it to follow you.</div></div><button class="btn small" data-act="showSave" style="width:auto;flex-shrink:0">Save climb</button></div></div>':'')
-    +'<button class="btn" data-act="quickClimb">🔥 Quick climb · 5 questions</button>'
+    +(isGuest()?'<div class="card guest-banner"><b>On this device</b><div class="muted tiny" style="margin-top:4px">Progress is saved on this device only.</div></div>':'')
+    +'<button class="btn" data-act="quickClimb">Drill · 5 questions</button>'
     +'<button class="btn ghost" data-act="go" data-arg="learn">📚 Learn &amp; practice</button>'
-    +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>Full-Length Practice Test</b><div class="muted tiny">142 questions · ~2 hr 25 min · Science optional · unofficial</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
+    +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>'+esc(BANKAPI.FULL_TEST_TITLE)+'</b><div class="muted tiny">'+actTotals(false).n+' questions · '+actTotals(false).label+' core · '+actTotals(true).n+' · '+actTotals(true).label+' with Science</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
     +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">📓 Review missed questions ('+state.missed.length+')</button>':'')
     +aboutAscend()
     +'<p class="tiny muted" style="text-align:center">Unofficial practice. Official tests live at <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a>.</p>'
@@ -905,13 +955,14 @@ function aboutAscend(){   // front-page "About us" — what Ascend is + gamified
   var feats=[
     {i:"🎮",t:"Gamified to the core",d:"Earn XP, level up, keep your daily streak alive, chain answer combos, and unlock achievements every time you climb.",hl:true},
     {i:"⛰️",t:"Climb to your summit",d:"Every skill you master moves your climber up the mountain toward your summit goal.",hl:true},
-    {i:"📚",t:"30 skill modules",d:"Guided lessons plus practice for every English, Math, Reading, and Science skill on the ACT."},
-    {i:"🧭",t:"Full-length practice test",d:"A realistic 142-question unofficial practice exam (Science optional) — not an official score."},
+    {i:"📚",t:"30 skills",d:"Guided lessons plus drills for every English, Math, Reading, and Science skill on the ACT."},
+    {i:"🧭",t:"Full-length timing practice",d:"Enhanced ACT counts and times: "+actTotals(false).n+" questions, "+actTotals(false).label+" core ("+actTotals(true).n+" and "+actTotals(true).label+" with Science). Beta until every section can be built from reviewed passages. Not an official score."},
     {i:"🎲",t:"Endless Quiz Lab",d:"Generate fresh questions on any skill, any time you want more reps."},
     {i:"🏅",t:"Master &amp; track",d:"Score 10/10 to master a skill and watch every skill fill up in the Progress tab."},
-    {i:"🤝",t:"Climb with friends",d:"Add friends, compare on the leaderboard, and stay motivated together."}
+    {i:"🤝",t:"Climb with friends",d:"Add friends, compare on the leaderboard, and stay motivated together.", hide:!FLAGS.FRIENDS}
   ];
-  var stats=[["1–36","scored"],["4","sections"],["142","-question test"],["30","skill modules"],["2,609","questions"]];
+  feats=feats.filter(function(f){ return !f.hide; });
+  var stats=[["1–36","goal you set"],["4","sections"],[String(actTotals(false).n),"core questions"],["30","skills"],[String(Q.length),"in practice"]];
   return '<details class="about-card">'
     +'<summary class="about-head"><div><div class="eyebrow" style="color:var(--sun1)">About us</div>'
       +'<h3 style="margin:5px 0 0">Turn practice into a climb. Every skill you master lifts you toward your summit.</h3>'
@@ -936,6 +987,7 @@ function startSession(opts){
   if(opts.skill) pool=(QBY[opts.skill]||[]).slice();
   else if(opts.sec) pool=Q.filter(function(q){return q.sec===opts.sec;});
   else pool=Q.slice();
+  pool=pool.filter(function(q){ return itemAllowed(q,"practice"); });
   pool=shuffle(pool);
   var size=Math.min(opts.size||5, pool.length);
   var queue=pool.slice(0,size).map(function(q){return q.id;});
@@ -949,18 +1001,18 @@ var timerH=null;
 function startTimer(){ stopTimer(); timerH=setInterval(function(){ var el=document.getElementById("timerLabel"); if(el&&state.session){ var s=Math.floor((Date.now()-state.session.start)/1000); el.textContent=("0"+Math.floor(s/60)).slice(-2)+":"+("0"+(s%60)).slice(-2); } },1000); }
 function stopTimer(){ if(timerH){ clearInterval(timerH); timerH=null; } }
 
-function curQ(){ var s=state.session, id=s.queue[s.i]; return (s.genMap&&s.genMap[id]) || Q.find(function(q){return q.id===id;}); }
+function curQ(){ var s=state.session, id=s.queue[s.i]; return (s.genMap&&s.genMap[id]) || findQ(id); }
 function viewSession(){
   var s=state.session, q=curQ();
   var pct=Math.round(s.i/s.queue.length*100);
   var head='<div class="qtop"><span class="link" data-act="quitSession">✕ Exit</span>'
-    +'<span class="mono tiny muted">'+(s.i+1)+' / '+s.queue.length+'</span>'
+    +'<span class="mono tiny muted">Drill · '+qCount(s.queue.length)+(s.timed?' · timed':' · untimed')+' · '+(s.i+1)+' / '+s.queue.length+'</span>'
     +(s.timed?'<span class="mono combo" id="timerLabel">00:00</span>':(s.combo>1?'<span class="combo">🔥 '+s.combo+'x</span>':'<span class="tiny muted">'+SKILLS[q.skill].name+'</span>'))
     +'</div><div class="qbar"><i style="width:'+pct+'%"></i></div>';
   var bodyInner;
   if(!s.answered){
     bodyInner='<div class="pad stack">'
-      +(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')
+      +passageHtml(q)
       +'<div class="stem">'+nl(q.stem)+'</div>';
     if(q.type==="grid"){
       bodyInner+='<div class="field"><label class="muted tiny">Enter your answer</label>'
@@ -993,7 +1045,7 @@ function viewFeedback(q){
     : '<div class="feedback no"><h3 style="color:var(--bad)">Not quite — here\'s why</h3><p>'+nl(q.exp)+'</p></div>';
   var last=s.i>=s.queue.length-1;
   return '<div class="pad stack '+(r.correct?"":"shake")+'">'
-    +(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')
+    +passageHtml(q)
     +'<div class="stem">'+nl(q.stem)+'</div>'
     +opts+fb
     +'<button class="btn" data-act="nextQ">'+(last?"See summary →":"Continue →")+'</button>'
@@ -1029,18 +1081,31 @@ function gradeAnswer(given){
 }
 function xpBurst(n){ if(state.settings.reducedMotion)return; var b=document.createElement("div"); b.className="burst"; b.textContent="+"+n; document.getElementById("app").appendChild(b); setTimeout(function(){ if(b.parentNode)b.parentNode.removeChild(b); },1000); }
 
+function qCount(n){ return n+" question"+(n===1?"":"s"); }
+function skillPool(k){ return (QBY[k]||[]).length; }
+function gradeModule(mode, skill, correct, total, pool, wasMastered){
+  var perfect = mode==="module" && !!skill && total>0 && correct===total;
+  var canMark = pool>=10 && total>=10;
+  return {
+    newly: perfect && canMark && !wasMastered,
+    already: perfect && !!wasMastered,
+    masterable: pool>=10
+  };
+}
 function finishSession(){
   stopTimer();
   var s=state.session;
   state.stats.sessions++;
   if(s.timed) state.stats.timed++;
   bumpStreak();
-  // Mastery: a perfect score on a module's Learn quiz masters that skill (fills its bar + raises predicted score)
+  // Mastery needs a perfect drill of 10. A shorter skill is not marked mastered.
   if(!state.mastered)state.mastered={};
-  var newMastery = (s.mode==="module" && s.skill && s.queue.length>=10 && s.correct===s.queue.length && !state.mastered[s.skill]);
-  var already = (s.mode==="module" && s.skill && s.correct===s.queue.length && !newMastery);
+  var pool = s.skill ? skillPool(s.skill) : 0;
+  var graded = gradeModule(s.mode, s.skill, s.correct, s.queue.length, pool, !!state.mastered[s.skill]);
+  var newMastery = graded.newly;
+  var already = graded.already;
   if(newMastery){ state.mastered[s.skill]=true; state.mastery[s.skill]=100; }
-  state.lastResult={correct:s.correct,total:s.queue.length,xp:s.xp,timed:s.timed,skill:s.skill,sec:s.sec,gen:s.gen,genReq:s.genReq,mastered:newMastery,already:already,secs:Math.round((Date.now()-s.start)/1000)};
+  state.lastResult={correct:s.correct,total:s.queue.length,xp:s.xp,timed:s.timed,skill:s.skill,sec:s.sec,gen:s.gen,genReq:s.genReq,mastered:newMastery,already:already,pool:pool,masterable:graded.masterable,secs:Math.round((Date.now()-s.start)/1000)};
   unlock("first_ascent");
   if(s.timed) unlock("summit_test");
   checkAchievements();
@@ -1069,9 +1134,12 @@ function viewSummary(){
       ? '<div class="card soft" style="margin-top:6px;border-color:rgba(53,208,165,.4)"><span style="color:var(--good);font-weight:700">🏅 Skill mastered — great work!</span></div>'
       : r.already
       ? '<div class="card soft" style="margin-top:6px"><span class="muted tiny">You\'ve already mastered this skill — nicely done.</span></div>'
+      : (r.skill && r.masterable===false)
+      ? '<div class="card soft" style="margin-top:6px"><span class="muted tiny">This skill has '+qCount(r.pool)+'. It needs 10 before it can be marked mastered.</span></div>'
       : '<div class="card soft" style="margin-top:6px"><span class="muted tiny">Score a perfect <b style="color:var(--sun1)">10/10</b> to master this skill.</span></div>') : '';
   return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
     +'<div style="font-size:52px">'+(r.mastered?"🏅":acc>=80?"🎉":acc>=50?"💪":"📈")+'</div>'
+    +'<div class="eyebrow" style="color:var(--sun1)">Drill · '+qCount(r.total)+'</div>'
     +'<h1>'+msg+'</h1>'
     +'<div class="stat-grid" style="margin-top:6px">'
       +'<div class="stat"><div class="muted tiny">Correct</div><div class="big" style="color:var(--good)">'+r.correct+'/'+r.total+'</div></div>'
@@ -1080,13 +1148,13 @@ function viewSummary(){
       +'<div class="stat"><div class="muted tiny">'+(r.timed?"Time":"Level")+'</div><div class="big">'+(r.timed?Math.floor(r.secs/60)+"m "+(r.secs%60)+"s":L)+'</div></div>'
     +'</div>'
     +note
-    +'<div class="card soft" style="margin-top:6px"><div class="between"><span class="muted tiny">🔥 '+state.streak.current+'-day streak</span><span class="muted tiny">Climb progress '+predictedScore()+'</span></div></div>'
+    +'<div class="card soft" style="margin-top:6px"><div class="between"><span class="muted tiny">🔥 '+state.streak.current+'-day streak</span><span class="muted tiny">Mastery '+Math.round(overallMastery())+'%</span></div></div>'
     +'<div class="stack" style="margin-top:14px">'
       +(r.gen
          ? '<button class="btn" data-act="genAgain">🎲 Generate '+r.genReq.count+' more →</button>'
            +'<button class="btn ghost" data-act="go" data-arg="generate">Back to generator</button>'
          : r.skill
-         ? '<button class="btn" data-act="practiceModule" data-arg="'+r.skill+'">Practice '+Math.min(10,(QBY[r.skill]||[]).length)+' more →</button>'
+         ? '<button class="btn" data-act="practiceModule" data-arg="'+r.skill+'">Drill · '+Math.min(10,(QBY[r.skill]||[]).length)+' more →</button>'
            +'<button class="btn ghost" data-act="openLesson" data-arg="'+r.skill+'">Back to the lesson</button>'
            +'<button class="btn ghost" data-act="go" data-arg="learn">All modules</button>'
          : '<button class="btn" data-act="go" data-arg="learn">📚 Keep climbing</button>'
@@ -1095,7 +1163,11 @@ function viewSummary(){
 }
 
 /* ----- Quiz Generator ----- */
-function genSkillsFor(sec){ return Object.keys(SKILLS).filter(function(k){ return SKILLS[k].sec===sec && GEN[k]; }); }
+function genSkillsFor(sec){
+  return Object.keys(SKILLS).filter(function(k){
+    return SKILLS[k].sec===sec && GEN[k] && BANKAPI.generatorAllowed(k);
+  });
+}
 function viewGenerator(){
   var g=state.genSetup||{sec:"math",skill:"lin-eq",count:10};
   var list=genSkillsFor(g.sec);
@@ -1104,7 +1176,7 @@ function viewGenerator(){
   var skillName=(g.skill&&SKILLS[g.skill])?SKILLS[g.skill].name:"questions";
   var out='<div class="pad stack"><div class="eyebrow">Quiz Generator</div><h2>Endless practice</h2>'
     +'<div class="gen-hero"><div class="tiny" style="color:var(--accent2);font-weight:800;letter-spacing:.05em">FRESH EVERY TIME</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Run out of questions in a module? Pick a skill and a number, and the app builds brand-new questions on the spot — each with a worked explanation.</div></div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Pick a skill and a number, and the app builds new questions on the spot, each with a worked explanation.'+(FLAGS.QUARANTINE!==false?' Quadratics stay off until that generator is cleared.':'')+'</div></div>'
     +'<div class="dom-label">1 · Section</div>'
     +'<div class="seg"><div class="opt-pill '+(g.sec==="english"?"sel":"")+'" data-act="genSec" data-arg="english">📝 English</div>'
       +'<div class="opt-pill '+(g.sec==="math"?"sel":"")+'" data-act="genSec" data-arg="math">🧮 Math</div>'
@@ -1124,9 +1196,10 @@ function viewGenerator(){
   return out;
 }
 function startGenSession(skill,count){
-  var gen=GEN[skill]; if(!gen || !SKILLS[skill]){ toast("🎲","Not available yet","This skill doesn't have a generator."); return; }
+  var make=(window.ASCEND_GEN&&window.ASCEND_GEN.make)||null;
+  if(!make || !SKILLS[skill] || !BANKAPI.generatorAllowed(skill)){ toast("🎲","Not available","This generator is turned off."); return; }
   var ids=[], map={};
-  for(var i=0;i<count;i++){ var q=null; try{ q=gen(); }catch(e){ q=null; } if(!q)continue;
+  for(var i=0;i<count;i++){ var q=null; try{ q=make(skill); }catch(e){ q=null; } if(!q)continue;
     q.id="gen_"+i+"_"+Math.floor(Math.random()*1e7); q.skill=skill; q.sec=SKILLS[skill].sec; q.gen=true;
     ids.push(q.id); map[q.id]=q; }
   if(!ids.length){ toast("🎲","Try again","Couldn't generate right now — please retry."); return; }
@@ -1142,11 +1215,18 @@ function viewReview(){
   var out='<div class="pad stack"><div class="between"><h2>📓 Review</h2><span class="muted tiny">'+state.missed.length+' to review</span></div>'
     +'<p class="muted tiny">Questions you missed, with the correct answer and why. Master them to clear them.</p>';
   state.missed.forEach(function(m){
-    var q=Q.find(function(x){return x.id===m.id;}); if(!q)return;
+    var q=findQ(m.id);
+    if(!q || !itemAllowed(q,"review")){
+      out+='<div class="card stack"><p class="muted tiny">A saved item was removed from practice.</p>'
+        +'<button class="btn ghost small" data-act="clearMiss" data-arg="'+esc(m.id)+'">Dismiss</button></div>';
+      return;
+    }
     var ansTxt = q.type==="grid" ? q.correct : (q.options.find(function(o){return o.k===q.correct;})||{}).t;
+    var reviewNote = q.status==="review-only" ? '<div class="tiny muted">Review only. This story is not used in new drills or timing practice.</div>' : '';
     out+='<div class="card stack">'
       +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+SKILLS[q.skill].name+'</div>'
-      +(q.passage?'<div class="passage tiny">'+nl(q.passage)+'</div>':'')
+      +reviewNote
+      +passageHtml(q)
       +'<div style="font-weight:600">'+nl(q.stem)+'</div>'
       +'<div class="opt correct"><span class="key">✓</span><span>'+nl(ansTxt)+'</span></div>'
       +'<div class="feedback ok"><p>'+nl(q.exp)+'</p></div>'
@@ -1210,7 +1290,7 @@ function viewFriendProfile(){
   var u=state.viewingFriend, f=null, i;
   for(i=0;i<state.friends.length;i++){ if(state.friends[i].u===u){ f=state.friends[i]; break; } }
   if(!f) return '<div class="pad stack"><span class="link" data-act="friendsBack">← Friends</span><div class="card center"><p class="muted">That friend isn\'t on your list anymore.</p></div></div>';
-  var L=levelFromXp(f.xp), eAcc=friendAcc(f,"english"), mAcc=friendAcc(f,"math"), rAcc=friendAcc(f,"reading"), sAcc=friendAcc(f,"science"), pred=friendPredicted(f);
+  var L=levelFromXp(f.xp), eAcc=friendAcc(f,"english"), mAcc=friendAcc(f,"math"), rAcc=friendAcc(f,"reading"), sAcc=friendAcc(f,"science");
   var diff=state.xp-f.xp;
   return '<div class="pad stack">'
     +'<div class="between"><span class="link" data-act="friendsBack">← Friends</span><span class="link" data-act="removeFriend" data-arg="'+esc(u)+'" style="color:var(--bad)">Remove</span></div>'
@@ -1218,7 +1298,7 @@ function viewFriendProfile(){
       +'<h2 style="margin-top:10px">'+esc(prettyName(u))+'</h2><div class="muted">@'+esc(u)+'</div>'
       +'<div class="muted tiny" style="margin-top:3px">Level '+L+' · '+esc(levelTitle(L))+' · '+f.xp+' XP</div></div>'
     +'<div class="stat-grid">'
-      +'<div class="stat"><div class="muted tiny">Climb progress</div><div class="big" style="color:var(--sun1)">'+pred+'</div></div>'
+      +'<div class="stat"><div class="muted tiny">XP</div><div class="big" style="color:var(--sun1)">'+f.xp+'</div></div>'
       +'<div class="stat"><div class="muted tiny">🔥 Current streak</div><div class="big">'+friendStreak(f)+'</div></div>'
     +'</div>'
     +'<div class="card"><div class="eyebrow">Accuracy by section</div>'
@@ -1244,13 +1324,13 @@ function viewTutor(){
   return '<div class="pad stack">'
     +'<div class="between" style="align-items:flex-start">'
       +'<div class="tutor-hero"><div class="tutor-ava">🧭</div>'
-        +'<div><div class="eyebrow">AI Tutor</div><h2 style="margin:0;line-height:1.05">Sherpa</h2>'
-        +'<div class="muted tiny" style="margin-top:3px">Ask about a concept, a strategy, or what to study next.</div></div></div>'
+        +'<div><div class="eyebrow">Study guide</div><h2 style="margin:0;line-height:1.05">Sherpa</h2>'
+        +'<div class="muted tiny" style="margin-top:3px">Timing, pacing, scoring, and a few skills. Not a general tutor.</div></div></div>'
       +(state.tutor.length>1?'<button class="btn ghost small" style="width:auto;padding:7px 11px;flex:none" data-act="clearTutor">Clear</button>':'')
     +'</div>'
     +'<div class="chatbox" style="margin-top:0"><div class="chat" id="chat">'+msgs+'</div>'
     +'<div class="suggest">'+sugg.map(function(s){return '<span class="sg" data-act="tutorSug" data-arg="'+esc(s).replace(/"/g,"&quot;")+'">'+esc(s)+'</span>';}).join("")+'</div>'
-    +'<div class="composer"><input id="tutorInput" type="text" placeholder="Ask Sherpa anything…" autocomplete="off" data-enter="tutorSend"><button class="btn small" style="width:auto" data-act="tutorSend">Send</button></div></div>'
+    +'<div class="composer"><input id="tutorInput" type="text" placeholder="Ask about timing or a listed skill…" autocomplete="off" data-enter="tutorSend"><button class="btn small" style="width:auto" data-act="tutorSend">Send</button></div></div>'
     +'</div>';
 }
 function tutorSend(text){
@@ -1261,57 +1341,58 @@ function tutorSend(text){
   save(); render();
 }
 function sherpa(t){
-  var q=t.toLowerCase();
+  var q=String(t||"");
   var weak=weakestSkill();
-  function has(){ for(var i=0;i<arguments.length;i++){ if(q.indexOf(arguments[i])>=0)return true; } return false; }
-  if(has("last","miss","explain that","why was","that question") && state.missed.length){
-    var mq=Q.find(function(x){return x.id===state.missed[0].id;});
-    if(mq) return "Sure — on that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp)+" Want a similar one to try?";
+  function word(s){ return new RegExp("(?:^|[^a-z0-9])(?:"+s+")(?:[^a-z0-9]|$)","i").test(q); }
+  function any(list){ for(var i=0;i<list.length;i++){ if(word(list[i])) return true; } return false; }
+  function pace(id){ var s=actSecDef(id); return Math.round(s.min*60/s.present); }
+  function facts(id){
+    var s=actSecDef(id);
+    return "<b>"+s.name+"</b> is "+s.present+" questions in "+s.min+" minutes, about "+pace(id)+" seconds each"+(s.optional?". It is optional, and it is not part of the composite":"")+".";
   }
-  if(has("study next","what should i","weak","improve","focus")){
-    return weak ? "Right now your lowest mastery is <b>"+esc(SKILLS[weak].name)+"</b> ("+Math.round(state.mastery[weak])+"%). I'd spend your next climb there — small, focused sets beat marathon cramming. Open the <b>Learn</b> tab and pick that module." : "Practice a module in the <b>Learn</b> tab and I'll spot your weakest skill from the results.";
+  var scope="I can only help with section timing, pacing, how the real 1–36 scale works, what to study next, and these skills: commas, transitions, slope, percent, and quadratics.";
+  if(any(["miss","missed"]) && state.missed.length){
+    var mq=findQ(state.missed[0].id);
+    if(mq && itemAllowed(mq,"review")) return "On that <b>"+esc(SKILLS[mq.skill].name)+"</b> question: "+nl(mq.exp);
   }
-  if(has("scored","scoring","how is the act","out of","36","composite")){
-    return "The ACT is scored <b>1–36</b>. English, Math, Reading, and (if you take it) Science each get a 1–36. Your <b>composite</b> is the rounded average of English, Math, and Reading — Science is optional on the enhanced ACT and is not in the composite. Official practice lives on <b>ACT.org</b>.";
+  if(any(["quadratics?","factor","parabola"])){
+    return "For quadratics: try to <b>factor</b> first (two numbers that multiply to the constant and add to the middle term). If it will not factor cleanly, use the quadratic formula. The sum of the roots is −b/a and the product is c/a.";
   }
-  if(has("science")){
-    return "The <b>Science</b> section is 34 questions in 40 minutes and is <b>optional</b> on the enhanced ACT. It is mostly about reading graphs, tables, and experiments — not memorizing facts. Your composite is English + Math + Reading only.";
+  if(any(["slope","linear"])){
+    return "Slope = rise over run = (y₂ − y₁)/(x₂ − x₁). In y = mx + b, m is the slope and b is the y-intercept. Parallel lines share a slope. Perpendicular slopes are negative reciprocals.";
   }
-  if(has("math") && !has("no ")){
-    return "The <b>Math</b> section is 41 questions in 50 minutes, covering algebra, functions, geometry, statistics, and rates. A calculator is allowed. Biggest wins: master linear equations and know when to just plug in the answer choices.";
+  if(any(["percents?","percentages?","discount"])){
+    return "Percent: of means multiply, and a 25% discount means you pay 75%. Percent change = (new − old) / old × 100.";
   }
-  if(has("reading")){
-    return "<b>Reading</b> is 27 questions in 40 minutes. Always find textual evidence before you pick. Want a drill on close reading or words in context?";
+  if(any(["commas?","semicolon","punctuation","colon"])){
+    return "Two complete sentences need a period or a semicolon between them. A comma alone is a splice. Use a colon only after a complete sentence to introduce a list or an explanation.";
   }
-  if(has("writing","grammar","english")){
-    return "<b>English</b> is 40 questions in 35 minutes — punctuation, grammar, organization, and concision. Learn the comma/period boundary rules cold. Want a drill on transitions or punctuation?";
+  if(any(["transitions?","however","therefore"])){
+    return "Match the logic. Contrast: however or nonetheless. Cause: therefore or consequently. Addition: moreover. Example: for instance. Decide the relationship before you look at the choices.";
   }
-  if(has("time","pacing","running out","too slow","fast")){
-    return "Pacing: English ~50 sec/question, Math ~73 sec, Reading ~90 sec, Science ~70 sec. Answer easy ones first and never leave a blank — there's no wrong-answer penalty. Take the <b>Full-Length Practice Test</b> to build the rhythm.";
+  if(any(["science"])) return facts("science")+" It is mostly graphs, tables, and experiments.";
+  if(any(["writing","essay"])) return "<b>Writing</b> is optional: 1 essay in 40 minutes. It is scored on its own and is not part of the English section or the composite. This app does not include the essay.";
+  if(any(["math"])) return facts("math")+" A calculator is allowed. The reporting categories are number and quantity, algebra, functions, geometry, statistics and probability, and integrating essential skills.";
+  if(any(["reading"])) return facts("reading")+" The four passage types are literary narrative, social science, humanities, and natural science. Use the passage, not outside knowledge.";
+  if(any(["english","grammar"])) return facts("english")+" It covers conventions, production of writing, and knowledge of language.";
+  if(any(["pacing","timing","time","slow","fast"])){
+    return "About "+pace("english")+" seconds per English question, "+pace("math")+" for Math, "+pace("reading")+" for Reading, and "+pace("science")+" for Science. There is no penalty for a wrong answer. Timing practice in this app uses those section lengths.";
   }
-  if(has("nervous","anxious","stress","scared","worried","panic")){
-    return "Totally normal. Two things that help: (1) take real timed practice so test day feels familiar, and (2) a slow 4-count breath before each module. Your streak shows you're putting in the work — trust it. 💪";
+  if(any(["scoring","scored","composite","scale"])){
+    return "On the real ACT, each section is scaled from 1 to 36, and the composite is the rounded average of English, Math, and Reading. Science is optional and is not in the composite. "+esc(BANKAPI.FIELD_TEST_NOTE)+" This study guide does not turn your practice into a 1–36 prediction.";
   }
-  if(has("quadratic","factor","parabola")){
-    return "For quadratics: try to <b>factor</b> first (find two numbers that multiply to the constant and add to the middle term). If it won't factor cleanly, use the quadratic formula. The sum of the roots is −b/a; the product is c/a — handy shortcuts.";
+  if(any(["study","weak","improve","focus","next"])){
+    return weak
+      ? "Your lowest mastery is <b>"+esc(SKILLS[weak].name)+"</b> ("+Math.round(state.mastery[weak])+"%). A short drill on that skill is the next step. Open Learn and pick it."
+      : "Open Learn and take a drill. I can name your lowest skill after you have some results.";
   }
-  if(has("slope","linear")){
-    return "Slope = rise over run = (y₂ − y₁)/(x₂ − x₁). In y = mx + b, m is the slope and b is where the line crosses the y-axis. Parallel lines share a slope; perpendicular slopes are negative reciprocals.";
+  if(any(["nervous","anxious","stress","scared","worried","panic"])){
+    return "A timed section makes the length familiar, and a slow breath before the section helps. This guide cannot coach anything beyond the ACT topics listed below. "+scope;
   }
-  if(has("percent","discount")){
-    return "Percent tricks: 'of' means multiply, and a 25% discount means you pay 75%. Percent change = (new − old)/old × 100. Turn the percent into a decimal and it's just multiplication.";
+  if(any(["hi","hey","hello","thanks","thank"])){
+    return "Hello. "+scope;
   }
-  if(has("comma","semicolon","punctuation","colon")){
-    return "Boundary rule of thumb: two complete sentences need a period or semicolon between them — a comma alone is a splice. Use a colon only after a complete sentence to introduce a list or explanation.";
-  }
-  if(has("transition","however","therefore")){
-    return "Transitions: match the logic. Contrast → however/nonetheless; cause → therefore/consequently; addition → moreover; example → for instance. Cover the transition, decide the relationship yourself, then pick the word that fits.";
-  }
-  if(has("hi","hey","hello","yo ","sup")){
-    return "Hey! Ready to climb? Ask me about any ACT topic, or tap a suggestion below. If you're not sure where to start, ask 'what should I study next?'";
-  }
-  if(has("thank")){ return "Anytime! Now go bag a summit. 🏔️"; }
-  return "Great question. I can break down any ACT concept (quadratics, commas, transitions, percentages, science graphs…), give pacing and strategy tips, or tell you what to study next based on your mastery. Try one of the suggestions below, or ask about a specific topic.";
+  return scope;
 }
 
 /* ----- Profile ----- */
@@ -1319,7 +1400,8 @@ function viewProfile(){
   var L=levelFromXp(state.xp), p=state.profile, ms=state.stats;
   function accOf(sec){ var x=(ms.sec&&ms.sec[sec])||{a:0,c:0}; return x.a?Math.round(x.c/x.a*100):0; }
   var eAcc=accOf("english"), mAcc=accOf("math"), rAcc=accOf("reading"), sAcc=accOf("science");
-  var unlocked=Object.keys(state.achievements).length;
+  var achList=ACH.filter(function(a){ return FLAGS.FRIENDS || a.id!=="friendly"; });
+  var achOn=achList.filter(function(a){ return state.achievements[a.id]; });
   var out='<div class="pad stack">'
     +'<div class="card soft"><div class="row">'
       +'<div class="pavatar" style="background:'+avatarBg()+'">'+p.climber+'</div>'
@@ -1327,16 +1409,16 @@ function viewProfile(){
       +'<div class="muted tiny">Level '+L+' · '+esc(levelTitle(L))+' · '+state.xp+' XP</div></div>'
       +'<button class="btn ghost small" data-act="openEditProfile">Edit</button></div></div>'
     +'<div class="card"><div class="eyebrow">Your info</div>'
-      +'<div class="info-row"><span class="lbl">Starting number</span><span class="val">'+p.currentScore+'</span></div>'
-      +'<div class="info-row"><span class="lbl">Summit goal</span><span class="val" style="color:var(--sun1)">'+p.targetScore+'</span></div>'
-      +'<div class="info-row"><span class="lbl">Climb progress</span><span class="val">'+predictedScore()+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Saved note</span><span class="val">'+p.currentScore+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Goal (you set this)</span><span class="val" style="color:var(--sun1)">'+p.targetScore+'</span></div>'
+      +'<div class="info-row"><span class="lbl">Mastery</span><span class="val">'+Math.round(overallMastery())+'%</span></div>'
       +'<div class="info-row"><span class="lbl">Daily goal</span><span class="val">'+p.dailyGoal+' questions</span></div>'
     +'</div>'
     +'<div class="stat-grid">'
       +'<div class="stat"><div class="muted tiny">🔥 Current streak</div><div class="big">'+state.streak.current+'</div></div>'
       +'<div class="stat"><div class="muted tiny">Longest streak</div><div class="big">'+state.streak.longest+'</div></div>'
       +'<div class="stat"><div class="muted tiny">Questions</div><div class="big">'+ms.totalQ+'</div></div>'
-      +'<div class="stat"><div class="muted tiny">Climb progress</div><div class="big" style="color:var(--sun1)">'+predictedScore()+'</div></div>'
+      +'<div class="stat"><div class="muted tiny">Mastery</div><div class="big" style="color:var(--sun1)">'+Math.round(overallMastery())+'%</div></div>'
     +'</div>'
     +'<div class="card"><div class="eyebrow">Accuracy by section</div>'
       +'<div class="between" style="margin-top:10px"><span>📝 English</span><span class="mono">'+eAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+eAcc+'%"></i></div>'
@@ -1344,8 +1426,8 @@ function viewProfile(){
       +'<div class="between" style="margin-top:12px"><span>📚 Reading</span><span class="mono">'+rAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+rAcc+'%"></i></div>'
       +'<div class="between" style="margin-top:12px"><span>🔬 Science</span><span class="mono">'+sAcc+'%</span></div><div class="bar good" style="margin-top:5px"><i style="width:'+sAcc+'%"></i></div>'
     +'</div>'
-    +'<div class="between"><h3>🏅 Achievements</h3><span class="muted tiny">'+unlocked+'/'+ACH.length+'</span></div>'
-    +'<div class="ach-grid">'+ACH.map(function(a){
+    +'<div class="between"><h3>🏅 Achievements</h3><span class="muted tiny">'+achOn.length+'/'+achList.length+'</span></div>'
+    +'<div class="ach-grid">'+achList.map(function(a){
         var on=!!state.achievements[a.id];
         return '<div class="ach '+(on?"":"lock")+'"><div class="em">'+(on?a.em:"🔒")+'</div><div><b class="tiny">'+a.name+'</b><small>'+a.desc+'</small></div></div>';
       }).join("")+'</div>'
@@ -1353,7 +1435,10 @@ function viewProfile(){
     +'<button class="btn ghost small" data-act="install">📲 Install Climb ACT as an app</button>'
     +'<button class="btn ghost small" data-act="signOut">Log out'+(curAcct()?' · @'+esc(curAcct().username):'')+'</button>'
     +'<button class="btn ghost small" data-act="resetAll">Reset all progress</button>'
-    +'<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
+    +'<button class="btn ghost small" data-act="newStudent">New student on this device</button>'
+    +(cloudReady()
+      ? '<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
+      : '<div class="badge-note">Progress is saved on this device only.</div>')
     +'</div>';
   return out;
 }
@@ -1371,10 +1456,10 @@ function viewEditProfile(){
     +'</div>'
     +'<div class="card stack">'
       +'<div class="field"><label>Name</label><input id="e_name" type="text" value="'+esc(e.name||"")+'" placeholder="Your name" autocomplete="off"></div>'
-      +'<div class="field"><label>Username <span class="muted tiny">(friends add you by this)</span></label><input id="e_user" type="text" value="'+esc(e.username||"")+'" placeholder="username" autocomplete="off"></div>'
+      +'<div class="field"><label>Username'+(FLAGS.FRIENDS?' <span class="muted tiny">(friends add you by this)</span>':'')+'</label><input id="e_user" type="text" value="'+esc(e.username||"")+'" placeholder="username" autocomplete="off"></div>'
       +'<div class="field"><label>Email</label><input id="e_email" type="email" value="'+esc(e.email||"")+'" placeholder="you@email.com" autocomplete="email"></div>'
       +'<div class="field"><label>Phone number</label><input id="e_phone" type="tel" value="'+esc(e.phone||"")+'" placeholder="(555) 123-4567" autocomplete="tel"></div>'
-      +'<div class="field"><label>Starting number · <span class="muted" id="e_cur_val">'+e.currentScore+'</span></label><input id="e_cur" type="range" min="1" max="36" step="1" value="'+e.currentScore+'" style="width:100%" data-live="e_cur_val"></div>'
+      +'<div class="field"><label>Saved practice note · <span class="muted" id="e_cur_val">'+e.currentScore+'</span></label><input id="e_cur" type="range" min="1" max="36" step="1" value="'+e.currentScore+'" style="width:100%" data-live="e_cur_val"></div>'
       +'<div class="field"><label>Summit goal · <span class="muted" id="e_tgt_val">'+e.targetScore+'</span></label><input id="e_tgt" type="range" min="1" max="36" step="1" value="'+e.targetScore+'" style="width:100%" data-live="e_tgt_val"></div>'
       +'<div class="field"><label>Daily goal · <span class="muted" id="e_goal_val">'+e.dailyGoal+'</span> questions/day</label><input id="e_goal" type="range" min="5" max="50" step="5" value="'+e.dailyGoal+'" style="width:100%" data-live="e_goal_val"></div>'
     +'</div>'
@@ -1453,41 +1538,77 @@ function celebrate(title,sub){
   setTimeout(function(){ o.style.transition="opacity .4s"; o.style.opacity="0"; setTimeout(function(){ if(o.parentNode)o.parentNode.removeChild(o); },400); },2000);
 }
 
-/* ---------- Full-length unofficial ACT practice test (linear, timed sections) ---------- */
-var ACT_SECTIONS = [
-  {id:"english", name:"English", ico:"📝", n:40, min:35},
-  {id:"math", name:"Math", ico:"🧮", n:41, min:50},
-  {id:"reading", name:"Reading", ico:"📚", n:27, min:40},
-  {id:"science", name:"Science", ico:"🔬", n:34, min:40, optional:true}
-];
+/* ---------- Full-length timing practice (enhanced ACT counts, whole passages) ---------- */
+var ACT_SECTIONS = (FLAGS.FULL_SIM_V2===false) ? BANKAPI.LEGACY_SECTIONS : BANKAPI.SECTIONS;
+var OFFICIAL_PRACTICE_URL = BANKAPI.OFFICIAL_PRACTICE_URL;
 function actSectionScore(correct,total){ var acc=total?correct/total:0; return Math.max(1, Math.min(36, Math.round(1+35*acc))); }
 function actSectionsFor(t){ return ACT_SECTIONS.filter(function(s){ return !s.optional || !t || t.includeScience!==false; }); }
 function actSecDef(id){ for(var i=0;i<ACT_SECTIONS.length;i++){ if(ACT_SECTIONS[i].id===id) return ACT_SECTIONS[i]; } return ACT_SECTIONS[0]; }
 function actSecLimit(id){ return (actSecDef(id).min||40)*60; }
-function tPool(sec){ return Q.filter(function(q){ return q.sec===sec; }); }
-function buildSectionQueue(sec,n){
-  var pool=shuffle(tPool(sec)), need=n||actSecDef(sec).n;
-  return pool.slice(0,Math.min(need,pool.length)).map(function(q){return q.id;});
+function actTotals(withSci){ return BANKAPI.sectionTotals(ACT_SECTIONS.filter(function(s){ return withSci || !s.optional; })); }
+function tPool(sec){ return Q.filter(function(q){ return q.sec===sec && itemAllowed(q,"test"); }); }
+function formSeed(){ var d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function sectionForm(sec){
+  var def=actSecDef(sec);
+  if(FLAGS.FULL_SIM_V2===false){
+    var ids=shuffle(tPool(sec)).slice(0, def.present).map(function(q){ return q.id; });
+    return {ok:ids.length===def.present, ids:ids, units:[], reason:ids.length===def.present?"":"Not enough questions."};
+  }
+  return BANKAPI.buildSectionForm(sec, Q, PASSAGES, SKILLS, {seed:formSeed()});
 }
-function testCurQ(){ return Q.find(function(q){return q.id===state.test.queue[state.test.qi];}); }
+function actPlan(includeScience){
+  return actSectionsFor({includeScience:includeScience}).map(function(def){
+    var form=sectionForm(def.id);
+    return {def:def, form:form, ok:!!(form.ok && form.ids.length===def.present)};
+  });
+}
+function applyBuiltSection(t, def, form){
+  t.section=def.id;
+  t.queue=form.ids.slice();
+  t.forms=t.forms||{};
+  t.forms[def.id]=(form.units||[]).map(function(u){ return u.id; });
+  t.qi=0; t.selected=null; t.secStart=Date.now(); t.phase="question";
+}
+function testCurQ(){ return findQ(state.test.queue[state.test.qi]); }
 function startFullTest(){
   state.test={ phase:"intro", includeScience:true, si:0, section:"english", queue:[], qi:0, selected:null, answers:[], secScores:{}, xp:0, start:Date.now(), secStart:Date.now() };
   stopTimer(); state.screen="test"; save(); render();
 }
 function beginTest(){
   var includeScience = !(state.test && state.test.includeScience===false);
-  var secs=actSectionsFor({includeScience:includeScience});
-  var first=secs[0];
-  var q1=buildSectionQueue(first.id, first.n);
-  state.test={ phase:"question", includeScience:includeScience, si:0, section:first.id,
-    queue:q1, qi:0, selected:null, answers:[], secScores:{},
+  var plan=actPlan(includeScience);
+  var ready=plan.filter(function(p){ return p.ok; });
+  if(!ready.length){
+    state.test.phase="blocked"; state.test.blockedId=plan[0].def.id; state.test.includeScience=includeScience;
+    stopTimer(); save(); render(); return;
+  }
+  var first=ready[0];
+  state.test={ phase:"question", includeScience:includeScience, beta:true,
+    run:ready.map(function(p){ return p.def.id; }), si:0, section:first.def.id,
+    queue:first.form.ids.slice(), forms:{}, qi:0, selected:null, answers:[], secScores:{},
     xp:0, start:Date.now(), secStart:Date.now() };
+  state.test.forms[first.def.id]=(first.form.units||[]).map(function(u){ return u.id; });
+  stopTimer(); state.screen="test"; save(); render();
+  recordUsage("start");
+}
+function startSection(id){
+  var includeScience = id==="science" || !(state.test && state.test.includeScience===false);
+  var def=actSecDef(id), form=sectionForm(id);
+  if(!form.ok || form.ids.length!==def.present){
+    state.test={ phase:"blocked", blockedId:id, includeScience:includeScience, section:id, beta:true,
+      queue:[], qi:0, selected:null, answers:[], secScores:{}, xp:0, start:Date.now(), secStart:Date.now() };
+    stopTimer(); state.screen="test"; save(); render(); return;
+  }
+  state.test={ phase:"question", includeScience:includeScience, beta:true, run:[id], si:0,
+    section:id, queue:form.ids.slice(), forms:{}, qi:0, selected:null, answers:[], secScores:{},
+    xp:0, start:Date.now(), secStart:Date.now() };
+  state.test.forms[id]=(form.units||[]).map(function(u){ return u.id; });
   stopTimer(); state.screen="test"; save(); render();
   recordUsage("start");
 }
 function timeUpSection(){
   var t=state.test; if(!t)return;
-  for(var i=t.qi;i<t.queue.length;i++){ var q=Q.find(function(x){return x.id===t.queue[i];}); if(q) t.answers.push({id:q.id,given:null,correct:false,sec:q.sec}); }
+  for(var i=t.qi;i<t.queue.length;i++){ var q=findQ(t.queue[i]); if(q) t.answers.push({id:q.id,given:null,correct:false,sec:q.sec}); }
   stopTimer(); toast("⏰","Time's up","Section time expired — moving on."); finishSection();
 }
 function applyTestScoring(q,correct){
@@ -1511,36 +1632,48 @@ function testNext(){
   if(t.qi<t.queue.length){ save(); render(); return; }
   finishSection();
 }
+function answerMap(list){
+  var m={};
+  (list||[]).forEach(function(a){ if(a && a.id) m[a.id]=a; });
+  return m;
+}
 function finishSection(){
   var t=state.test;
-  var ans=t.answers.filter(function(a){return a.sec===t.section;});
-  var total=ans.length, correct=ans.filter(function(a){return a.correct;}).length;
-  t.secScores[t.section]={score:actSectionScore(correct,total),correct:correct,total:total};
-  var secs=actSectionsFor(t);
-  if(t.si<secs.length-1){ t.phase="secInterstitial"; stopTimer(); save(); render(); }
+  var scored=BANKAPI.scoreQueue(t.queue||[], answerMap(t.answers), findQ, SKILLS);
+  if(FLAGS.SCALED_SCORE) scored.score=actSectionScore(scored.correct, scored.presented);
+  t.secScores[t.section]=scored;
+  var run=t.run || actSectionsFor(t).map(function(s){ return s.id; });
+  if(t.si<run.length-1){ t.phase="secInterstitial"; stopTimer(); save(); render(); }
   else finishTest();
 }
 function testContinue(){
   var t=state.test;
   if(t.phase==="secInterstitial"){
-    var secs=actSectionsFor(t);
-    t.si++; var next=secs[t.si];
-    t.section=next.id;
-    t.queue=buildSectionQueue(next.id, next.n);
-    t.qi=0; t.selected=null; t.secStart=Date.now(); t.phase="question"; save(); render();
+    var run=t.run || [];
+    t.si++; var nextId=run[t.si];
+    var form=sectionForm(nextId);
+    if(!form.ok || form.ids.length!==actSecDef(nextId).present){
+      t.phase="blocked"; t.blockedId=nextId; t.section=nextId; stopTimer(); save(); render(); return;
+    }
+    applyBuiltSection(t, actSecDef(nextId), form);
+    save(); render();
   }
 }
 function finishTest(){
   var t=state.test; stopTimer();
   bumpStreak(); markToday(); state.stats.sessions++;
   unlock("first_ascent"); unlock("summit_test"); checkAchievements();
-  var e=t.secScores.english||{score:1,correct:0,total:0};
-  var m=t.secScores.math||{score:1,correct:0,total:0};
-  var r=t.secScores.reading||{score:1,correct:0,total:0};
-  var sci=t.secScores.science||null;
-  var composite=Math.max(1, Math.min(36, Math.round((e.score+m.score+r.score)/3)));
-  state.lastTest={ english:e, math:m, reading:r, science:sci, total:composite,
-    includeScience:t.includeScience!==false && !!sci, xp:t.xp,
+  var taken={};
+  ["english","math","reading","science"].forEach(function(id){ if(t.secScores[id]) taken[id]=t.secScores[id]; });
+  var skipped=[];
+  ACT_SECTIONS.forEach(function(s){
+    if(taken[s.id]) return;
+    if(s.optional && t.includeScience===false) return;
+    var built=sectionForm(s.id);
+    skipped.push({id:s.id, name:s.name, present:s.present, min:s.min, why:built.ok?"aside":"short"});
+  });
+  state.lastTest={ english:taken.english||null, math:taken.math||null, reading:taken.reading||null, science:taken.science||null,
+    skipped:skipped, beta:true, includeScience:t.includeScience!==false, xp:t.xp,
     secs:Math.round((Date.now()-t.start)/1000) };
   state.test=null; state.screen="testresults"; save(); render();
 }
@@ -1557,28 +1690,46 @@ function viewTest(){
   var t=state.test;
   if(t.phase==="intro"){
     var withSci=t.includeScience!==false;
-    var nQ=withSci?142:108, timeLbl=withSci?"about 2 hr 25 min":"about 1 hr 45 min";
+    var core=actTotals(false), full=actTotals(true);
+    var shown=withSci?full:core;
+    var plan=actPlan(withSci);
+    var ready=plan.filter(function(p){ return p.ok; });
+    var rows=plan.map(function(p, i){
+      var s=p.def;
+      return (i?'<div class="divline"></div>':'')
+        +'<div class="between"><span>'+s.ico+" "+s.name+(s.optional?' <span class="tiny muted">optional</span>':'')+'</span>'
+        +'<span class="mono tiny muted">'+s.present+' Q · '+s.min+' min</span></div>'
+        +'<div class="between" style="margin-top:6px"><span class="tiny '+(p.ok?"":"muted")+'">'+(p.ok?"Ready":"Not enough reviewed passages")+'</span>'
+        +'<button class="btn ghost small" style="width:auto" data-act="startSection" data-arg="'+s.id+'">'+(p.ok?"Start":"Why not")+'</button></div>';
+    }).join("");
     return '<div class="pad stack center" style="min-height:90vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
-      +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Full-length practice test</div>'
-      +'<h1 style="margin-top:2px">'+nQ+' questions · '+timeLbl+'</h1>'
-      +'<p class="muted">A complete unofficial ACT-style practice. Four linear, timed sections — not module-adaptive. Science is optional on the enhanced ACT. Your composite is the rounded average of English, Math, and Reading only.</p>'
-      +'<div class="card soft" style="text-align:left"><div class="stack" style="gap:9px">'
-        +'<div class="between"><span>📝 English</span><span class="mono tiny muted">40 Q · 35 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>🧮 Math</span><span class="mono tiny muted">41 Q · 50 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>📚 Reading</span><span class="mono tiny muted">27 Q · 40 min</span></div>'
-        +'<div class="divline"></div>'
-        +'<div class="between"><span>🔬 Science</span><span class="mono tiny muted">34 Q · 40 min · optional</span></div>'
-      +'</div></div>'
+      +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">'+esc(BANKAPI.FULL_TEST_TITLE)+'</div>'
+      +'<h1 style="margin-top:2px">'+shown.n+' questions · '+shown.label+'</h1>'
+      +'<p class="muted">Core is '+core.n+' questions and '+core.label+'. With Science it is '+full.n+' questions and '+full.label+'. Section working time only. The real test adds instructions and a break. Optional Writing is 1 essay in 40 minutes, scored separately, and is not part of these totals. This app does not include the essay.</p>'
+      +'<p class="muted">The reviewed bank cannot fill every section from whole passages yet, so this is timing practice, not a cleared ACT form. A section starts only when its questions fit the real count. Passage sections stay in whole passages, in order.</p>'
+      +'<div class="card soft" style="text-align:left"><div class="stack" style="gap:9px">'+rows+'</div></div>'
       +'<label class="age-check" style="justify-content:flex-start;margin:4px 0 0"><input type="checkbox" data-act="includeScience"'+(withSci?" checked":"")+'> Include Science (optional on the enhanced ACT)</label>'
-      +'<p class="tiny muted">Each section is timed; when the clock runs out it submits automatically. Composite = English + Math + Reading. Official practice lives on ACT.org.</p>'
-      +'<button class="btn" data-act="beginTest" style="margin-top:6px">Start the test →</button>'
+      +'<p class="tiny muted">'+(ready.length?("Start runs "+ready.map(function(p){return p.def.name;}).join(" then ")+". The other sections stay closed instead of being padded with random questions."):"No full section can be built yet.")+'</p>'
+      +'<p class="tiny muted">Free official tests: <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free ACT test prep</a>.</p>'
+      +'<button class="btn" data-act="beginTest" style="margin-top:6px"'+(ready.length?"":" disabled")+'>Start timing practice →</button>'
+      +'<button class="btn ghost small" data-act="quitTest">Not now</button></div>';
+  }
+  if(t.phase==="blocked"){
+    var blocked=actSecDef(t.blockedId||t.section);
+    var why=sectionForm(blocked.id);
+    return '<div class="pad stack center" style="min-height:90vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
+      +'<div class="eyebrow" style="color:var(--sun1)">'+esc(BANKAPI.FULL_TEST_TITLE)+'</div>'
+      +'<h1>'+blocked.ico+" "+blocked.name+'</h1>'
+      +'<p class="muted">'+blocked.present+' questions · '+blocked.min+' min · timer '+fmtClock(actSecLimit(blocked.id))+'</p>'
+      +'<div class="card" style="text-align:left"><p>'+esc(why.reason||"Not enough reviewed passages for a full section yet.")+'</p>'
+      +'<p class="tiny muted" style="margin-top:8px">The timer above is the real section length. It does not start, because a shorter random set would not be this section.</p></div>'
+      +'<p class="tiny muted">Use <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free official practice tests</a> for a complete form.</p>'
+      +'<button class="btn" data-act="startFullTest">Back to timing practice</button>'
       +'<button class="btn ghost small" data-act="quitTest">Not now</button></div>';
   }
   if(t.phase==="secInterstitial"){
-    var secs=actSectionsFor(t);
-    var done=actSecDef(t.section).name, nxt=secs[t.si+1]?secs[t.si+1].name:"";
+    var runIds=t.run||[];
+    var done=actSecDef(t.section).name, nxt=runIds[t.si+1]?actSecDef(runIds[t.si+1]).name:"";
     return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
       +'<div style="font-size:48px">✅</div><h1>'+done+' complete</h1>'
       +'<p class="muted">Nice work. Up next: <b>'+nxt+'</b> — one timed section.</p>'
@@ -1591,7 +1742,7 @@ function viewTest(){
   var head='<div class="qtop"><span class="link" data-act="quitTest">✕ Exit</span>'
     +'<span class="tiny muted">'+actSecDef(t.section).name+' · '+(t.qi+1)+'/'+t.queue.length+'</span>'
     +'<span class="mono combo" id="testTimer"'+(rem0<=300?' style="color:var(--bad)"':'')+'>'+fmtClock(rem0)+'</span></div><div class="qbar"><i style="width:'+pct+'%"></i></div>';
-  var body='<div class="pad stack">'+(q.passage?'<div class="passage">'+nl(q.passage)+'</div>':'')+'<div class="stem">'+nl(q.stem)+'</div>';
+  var body='<div class="pad stack">'+passageHtml(q)+'<div class="stem">'+nl(q.stem)+'</div>';
   if(q.type==="grid"){
     body+='<div class="field"><label class="muted tiny">Enter your answer</label><input id="tgrid" type="text" inputmode="decimal" placeholder="Type a number" autocomplete="off" data-enter="testNext"></div>';
   } else {
@@ -1599,31 +1750,49 @@ function viewTest(){
       return '<button class="opt'+(t.selected===o.k?" pick":"")+'" data-act="testPick" data-arg="'+o.k+'"><span class="key">'+o.k+'</span><span>'+nl(o.t)+'</span></button>';
     }).join("")+'</div>';
   }
-  var allSecs=actSectionsFor(t);
-  var last=(t.qi>=t.queue.length-1 && t.si>=allSecs.length-1);
+  var runNow=t.run||actSectionsFor(t).map(function(s){ return s.id; });
+  var last=(t.qi>=t.queue.length-1 && t.si>=runNow.length-1);
   var canNext=(q.type==="grid" || t.selected!=null);
   body+='<button class="btn" data-act="testNext"'+(canNext?"":" disabled")+'>'+(last?"Finish test →":"Next →")+'</button></div>';
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
 }
+function scaledScoreNote(flagOn, sec){
+  if(!flagOn || !sec || sec.score==null) return "";
+  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+sec.score+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
+}
 function viewTestResults(){
-  var r=state.lastTest, p=state.profile, delta=r.total-p.currentScore;
-  function row(label,sec){
-    if(!sec) return "";
-    return '<div class="stat"><div class="muted tiny">'+label+'</div><div class="big">'+sec.score+'</div><div class="tiny muted">'+sec.correct+'/'+sec.total+' · out of 36</div></div>';
+  var r=state.lastTest;
+  function bars(sec){
+    var areas=sec.byArea||{};
+    return Object.keys(areas).map(function(name){
+      var a=areas[name], pct=a.n?Math.round(100*a.c/a.n):0;
+      return '<div class="between" style="margin-top:8px"><span>'+esc(name)+'</span><span class="mono tiny">'+a.c+' / '+a.n+'</span></div>'
+        +'<div class="bar good" style="margin-top:4px"><i style="width:'+pct+'%"></i></div>';
+    }).join("");
   }
-  return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
-    +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Full-length practice test</div>'
-    +'<div class="mono" style="font-size:52px;font-weight:800;color:var(--sun1);line-height:1.05">'+r.total+'</div>'
-    +'<div class="muted tiny">unofficial composite · out of 36 · English + Math + Reading</div>'
-    +'<div class="stat-grid" style="margin-top:8px">'
-      +row("English",r.english)+row("Math",r.math)+row("Reading",r.reading)+(r.science?row("Science",r.science):"")
-      +'<div class="stat"><div class="muted tiny">vs your start</div><div class="big" style="color:'+(delta>=0?"var(--good)":"var(--bad)")+'">'+(delta>=0?"+":"")+delta+'</div></div>'
-      +'<div class="stat"><div class="muted tiny">Time · XP</div><div class="big">'+Math.floor(r.secs/60)+'m</div><div class="tiny muted">+'+r.xp+' XP</div></div>'
-    +'</div>'
-    +'<div class="badge-note" style="margin-top:8px">This is an unofficial practice composite. Take official practice on <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a> before test day. Science is optional on the enhanced ACT and is not in the composite. This is not an official score.</div>'
-    +'<div class="stack" style="margin-top:12px">'
-      +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">📓 Review missed questions</button>':'')
-      +'<button class="btn" data-act="go" data-arg="home">Back to mountain</button>'
+  function block(label, sec){
+    if(!sec) return "";
+    var shown=sec.presented!=null?sec.presented:sec.total;
+    var pct=sec.pct!=null?sec.pct:(shown?Math.round(100*sec.correct/shown):0);
+    return '<div class="card" style="text-align:left"><div class="between"><b>'+label+'</b><span class="mono">'+sec.correct+' / '+shown+' ('+pct+'%)</span></div>'
+      +bars(sec)+scaledScoreNote(!!FLAGS.SCALED_SCORE, sec)+'</div>';
+  }
+  function skipLine(list){ return list.map(function(s){ return s.name+" ("+s.present+" Q · "+s.min+" min)"; }).join(", "); }
+  var short=(r.skipped||[]).filter(function(s){ return s.why!=="aside"; });
+  var aside=(r.skipped||[]).filter(function(s){ return s.why==="aside"; });
+  return '<div class="pad stack" style="min-height:88vh;max-width:600px;margin:0 auto">'
+    +'<div class="center"><div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Timing practice results</div>'
+    +'<h1 style="margin-top:4px">Correct out of the questions you saw</h1>'
+    +'<p class="muted">'+(FLAGS.SCALED_SCORE?"The number under each section is a practice conversion, 1 + 35 × accuracy. It is not an official ACT score.":"This is not a 1–36 ACT score.")+'</p></div>'
+    +block("English", r.english)+block("Math", r.math)+block("Reading", r.reading)+block("Science", r.science)
+    +(short.length?'<p class="tiny muted">Not included, because the bank cannot fill them yet: '+esc(skipLine(short))+'.</p>':'')
+    +(aside.length?'<p class="tiny muted">Not in this sitting: '+esc(skipLine(aside))+'.</p>':'')
+    +'<div class="badge-note">'+esc(BANKAPI.FIELD_TEST_NOTE)+'</div>'
+    +'<div class="stat"><div class="muted tiny">Time · XP</div><div class="big">'+Math.floor(r.secs/60)+'m</div><div class="tiny muted">+'+r.xp+' XP</div></div>'
+    +'<div class="stack">'
+      +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">Review missed questions</button>':'')
+      +'<button class="btn" data-act="go" data-arg="home">Back to your goal</button>'
+      +'<p class="tiny muted">A full official form: <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free practice tests</a>.</p>'
       +resourcesCard(true)
     +'</div></div>';
 }
@@ -1636,7 +1805,7 @@ function viewLearn(){
   var out='<div class="pad stack"><div class="eyebrow">Learn &amp; Practice</div><h2>Study by module</h2>'
     +'<div class="learn-hero"><div class="between" style="gap:14px"><div>'
       +'<div class="tiny" style="color:var(--sun1);font-weight:800;letter-spacing:.05em">READ · THEN MASTER</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Read the lesson, then score <b>10/10</b> on the quiz to <b>master</b> a skill. Track every skill in the <b>Progress</b> tab.</div></div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Read the lesson, then score <b>10/10</b> on a skill that has at least 10 questions to <b>master</b> it. A shorter skill stays unmastered until more questions are available. Track every skill in the <b>Progress</b> tab.</div></div>'
       +'<div class="ring" data-v="'+mc+'/'+totalMods+'" style="--p:'+mPct+'"></div></div></div>';
   ["english","math","reading","science"].forEach(function(sec){
     var S=SECTIONS[sec], glow=(sec==="math"?"rgba(92,200,255,.16)":"rgba(255,107,160,.16)");
@@ -1651,12 +1820,12 @@ function viewLearn(){
           +'<div class="mico" style="background:'+glow+'">'+SKILLS[k].ico+'</div>'
           +'<div class="mmeta"><div class="between"><b>'+esc(SKILLS[k].name)+'</b>'+(mastered?'<span class="mastered-pill">🏅 Mastered</span>':'')+'</div>'
           +'<div class="muted tiny" style="margin-top:1px">'+esc(L?L.one:"")+'</div>'
-          +'<div class="tiny muted" style="margin-top:6px">'+(mastered?'<span style="color:var(--good)">✓ Mastered</span>':cnt+' questions · score 10/10 to master')+'</div></div>'
+          +'<div class="tiny muted" style="margin-top:6px">'+(mastered?'<span style="color:var(--good)">✓ Mastered</span>':(cnt<10?qCount(cnt)+' · not enough questions yet to mark this skill mastered':qCount(cnt)+' · score 10/10 to master'))+'</div></div>'
           +'<span class="mchev">›</span></div>';
       });
     });
   });
-  out+='<div class="badge-note">Master a skill by scoring 10/10 on its quiz. Missed questions go to your Review list with a full explanation.</div></div>';
+  out+='<div class="badge-note">Master a skill by scoring 10/10 on a quiz drawn from at least 10 questions. A shorter skill cannot be marked mastered yet. Missed questions go to your Review list with a full explanation.</div></div>';
   return out;
 }
 function viewProgress(){   // every skill's mastery level (0–100%), earned through Learn + Quiz Lab
@@ -1665,7 +1834,7 @@ function viewProgress(){   // every skill's mastery level (0–100%), earned thr
   var out='<div class="pad stack"><div class="eyebrow">Your climb</div><h2>Progress</h2>'
     +'<div class="learn-hero"><div class="between" style="gap:14px"><div>'
       +'<div class="tiny" style="color:var(--sun1);font-weight:800;letter-spacing:.05em">SKILL MASTERY</div>'
-      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Practice questions in <b>Learn</b> and <b>Quiz Lab</b> raise its mastery — a perfect 10/10 module quiz marks it <b>🏅 mastered</b>.</div>'
+      +'<div style="font-size:14.5px;margin-top:4px;color:#e8ecff;line-height:1.45">Every skill starts at <b>0%</b>. Drills in <b>Learn</b> raise its mastery. A perfect 10/10 drill on a skill with at least 10 questions marks it <b>🏅 mastered</b>. A shorter drill cannot.</div>'
       +'<div class="tiny muted" style="margin-top:8px">🏅 '+mc+' of '+totalMods+' skills mastered · '+om+'% overall</div></div>'
       +'<div class="ring" data-v="'+om+'%" style="--p:'+om+'"></div></div></div>';
   ["english","math","reading","science"].forEach(function(sec){
@@ -1685,7 +1854,7 @@ function viewProgress(){   // every skill's mastery level (0–100%), earned thr
       });
     });
   });
-  out+='<div class="badge-note">Mastery climbs with every correct answer in Learn and Quiz Lab, and dips a little on a miss. Score 10/10 on a module quiz to fill a skill to 100%.</div></div>';
+  out+='<div class="badge-note">Mastery climbs with every correct answer in Learn and Quiz Lab, and dips a little on a miss. Score 10/10 on a skill with at least 10 questions to fill it to 100%.</div></div>';
   return out;
 }
 function viewLesson(){   // combined module page: lesson + practice entry
@@ -1699,24 +1868,37 @@ function viewLesson(){   // combined module page: lesson + practice entry
   }).join("");
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span>'
     +'<div class="row" style="gap:13px;align-items:center"><div class="mico" style="width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex-shrink:0;background:'+glow+'">'+sk.ico+'</div>'
-      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+cnt+' practice questions</div></div></div>'
+      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div></div></div>'
     +'<div class="card soft">'+(mastered
         ? '<div class="between"><span style="color:var(--good);font-weight:700">🏅 Mastered</span><span class="muted tiny">Bar filled to 100% in Progress</span></div>'
-        : '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">Goal: 10 / 10</span></div><div class="muted tiny" style="margin-top:6px">Score a perfect 10/10 on the quiz to master this skill.</div>')
+        : (cnt<10
+          ? '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">'+qCount(cnt)+'</span></div><div class="muted tiny" style="margin-top:6px">This skill does not have 10 questions yet, so a perfect drill will not mark it mastered.</div>'
+          : '<div class="between"><span class="muted tiny">Not yet mastered</span><span class="mono tiny" style="color:var(--sun1);font-weight:800">Goal: 10 / 10</span></div><div class="muted tiny" style="margin-top:6px">Score a perfect 10/10 on the quiz to master this skill.</div>'))
     +'</div>'
     +'<div class="dom-label" style="margin-top:6px;color:var(--accent2)">📖 The lesson</div>'
     +'<div class="card stack" style="gap:3px"><div class="muted" style="margin-bottom:2px">'+esc(L.one)+'</div>'+body+'</div>'
-    +'<div class="dom-label" style="margin-top:6px;color:var(--sun2)">✍️ Practice quiz</div>'
+    +'<div class="dom-label" style="margin-top:6px;color:var(--sun2)">Drill</div>'
     +'<div class="card soft"><p class="muted tiny" style="margin:0 0 11px">'+(mastered
         ? 'You\'ve mastered this skill. Retake the quiz anytime to keep it sharp.'
-        : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.')+'</p>'
-    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Retake the 10-question quiz':'Start the 10-question quiz')+' →</button></div>'
+        : (cnt<10
+          ? 'This drill has '+qCount(cnt)+'. A skill needs 10 questions before it can be marked mastered. You\'ll see the answer and a full explanation after each question.'
+          : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.'))+'</p>'
+    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button></div>'
     +'</div>';
 }
 
 /* ================= ACTIONS ================= */
 var ACTIONS={
-  go:function(scr){ if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  newStudent:function(){
+    if(!confirm("Start over on this device? Progress saved here will be cleared.")) return;
+    state=defaultState();
+    state.screen="home";
+    state.profile.name="Climber";
+    state.profile.username="guest";
+    initMastery(state);
+    save(); render();
+  },
   authMode:function(m){ authMode=m; authErr=""; authVals={}; render(); },
   startGuest:function(){ startGuest(); },
   showSave:function(){ clearSession(); authMode="signup"; authErr=""; authVals={}; render(); },
@@ -1764,7 +1946,7 @@ var ACTIONS={
     var p=state.profile, st=state.onbStep;
     if(st===0){ var n=val("i_name"),u=val("i_user"); if(n)p.name=n.trim(); p.username=(u||"").trim()||slug(p.name)||"climber"+(hashStr(p.name||"x")%99); }
     if(st===1){ p.currentScore=parseInt(val("i_cur")||p.currentScore,10); }
-    if(st===2){ p.targetScore=parseInt(val("i_tgt")||p.targetScore,10); if(p.targetScore<p.currentScore)p.targetScore=Math.min(36,p.currentScore+2); }
+    if(st===2){ p.targetScore=clamp(parseInt(val("i_tgt")||p.targetScore,10),1,36); }
     if(st>=4){ initMastery(state); state.screen="home"; state.onbStep=0; save(); render(); toast("⛰️","Your climb begins!","Summit set to "+p.targetScore); return; }
     state.onbStep++; save(); render();
   },
@@ -1792,10 +1974,16 @@ var ACTIONS={
   genAgain:function(){ var r=state.lastResult; if(r&&r.genReq) startGenSession(r.genReq.skill, r.genReq.count); },
   startFullTest:function(){ startFullTest(); },
   beginTest:function(){ beginTest(); },
+  startSection:function(id){ startSection(id); },
   testPick:function(k){ if(state.test){ state.test.selected=k; save(); render(); } },
   testNext:function(){ testNext(); },
   testContinue:function(){ testContinue(); },
-  quitTest:function(){ if(confirm("Exit the test? Progress on this test will be lost.")){ stopTimer(); state.test=null; state.screen="home"; save(); render(); } },
+  quitTest:function(){
+    var phase=state.test&&state.test.phase;
+    var started=phase==="question"||phase==="secInterstitial";
+    if(started && !confirm("Exit the test? Progress on this test will be lost.")) return;
+    stopTimer(); state.test=null; state.screen="home"; save(); render();
+  },
   includeScience:function(arg,arg2,el){ if(!state.test)return; if(el&&typeof el.checked==="boolean") state.test.includeScience=!!el.checked; else state.test.includeScience=state.test.includeScience===false; save(); render(); },
   startSkill:function(k){ startSession({mode:"skill",skill:k,size:Math.min(10,(QBY[k]||[]).length)||1}); },
   answer:function(k){ if(!state.session.answered)gradeAnswer(k); },
@@ -1804,7 +1992,7 @@ var ACTIONS={
   quitSession:function(){ stopTimer(); state.session=null; state.screen="home"; save(); render(); },
   askTutorQ:function(){ var q=curQ(); state.tutor.push({who:"me",text:"Explain this question"});
     state.tutor.push({who:"bot",text:"On this <b>"+esc(SKILLS[q.skill].name)+"</b> item: "+nl(q.exp)}); state.screen="tutor"; save(); render(); },
-  retryOne:function(id){ var q=Q.find(function(x){return x.id===id;}); if(!q)return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
+  retryOne:function(id){ var q=findQ(id); if(!itemAllowed(q,"retry")) return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
   clearMiss:function(id){ state.missed=state.missed.filter(function(m){return m.id!==id;}); save(); render(); },
   addFriend:function(){ var u=(val("friendInput")||"").trim().replace(/^@/,""); if(!u)return;
     if(u.toLowerCase()===(state.profile.username||"").toLowerCase()){ toast("🙂","That's you!","Add a friend's username."); return; }
@@ -1870,7 +2058,7 @@ function viewAuth(){
   return '<div class="auth-wrap"><div class="auth-card">'
     +'<div class="auth-logo">🏔️</div>'
     +'<h1 class="auth-title">Climb ACT</h1>'
-    +'<p class="auth-sub">'+(signup?"Save this climb so it follows you.":"Welcome back — sign in to keep climbing.")+'</p>'
+    +'<p class="auth-sub">'+(signup?"Create an account on this copy.":"Welcome back.")+'</p>'
     +(authErr?'<div class="auth-err">'+esc(authErr)+'</div>':'')
     +'<p class="auth-switch" style="margin-bottom:14px"><a data-act="startGuest">← Keep going as a guest</a></p>'
     +'<button class="gbtn" data-act="doGoogle"><span class="gicon">G</span> Continue with Google</button>'
@@ -1890,7 +2078,7 @@ function viewAuth(){
         +'<div class="field"><label>Password</label>'+pwField("au_pw","Your password","doSignIn","current-password")+'</div>'
         +'<button class="btn" data-act="doSignIn">Sign in</button>'
         +'<p class="auth-switch">New to Climb ACT? <a data-act="authMode" data-arg="signup">Create an account</a></p>')
-    +'<p class="auth-note">Accounts sync progress across devices. We never store your password in this app.</p>'
+    +'<p class="auth-note">'+(cloudReady()?"Accounts sync progress across devices. We never store your password in this app.":"Progress is saved on this device only. Sign-in is not set up on this copy.")+'</p>'
     +'</div>'+siteFooter()+'</div>';
 }
 function render(){
@@ -1901,12 +2089,12 @@ function render(){
   else if(s==="session") html=viewSession();
   else if(s==="summary") html=viewSummary();
   else if(s==="review") html=chrome(viewReview(),"profile");
-  else if(s==="friends") html=chrome(viewFriends(),"friends");
+  else if(s==="friends") html=FLAGS.FRIENDS?chrome(viewFriends(),"friends"):chrome(viewHome(),"home");
   else if(s==="tutor") html=chrome(viewTutor(),"tutor");
   else if(s==="profile") html=chrome(viewProfile(),"profile");
   else if(s==="editprofile") html=chrome(viewEditProfile(),"profile");
   else if(s==="accounts") html=chrome(viewAccounts(),"profile");
-  else if(s==="friendprofile") html=chrome(viewFriendProfile(),"friends");
+  else if(s==="friendprofile") html=FLAGS.FRIENDS?chrome(viewFriendProfile(),"friends"):chrome(viewHome(),"home");
   else if(s==="learn") html=chrome(viewLearn(),"learn");
   else if(s==="progress") html=chrome(viewProgress(),"progress");
   else if(s==="lesson") html=chrome(viewLesson(),"learn");
@@ -1927,7 +2115,19 @@ function render(){
 var deferredPrompt=null;
 window.addEventListener("beforeinstallprompt", function(e){ e.preventDefault(); deferredPrompt=e; });
 if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
-  window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  window.addEventListener("load", function(){
+    var hadController=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if(!hadController){ hadController=true; return; }
+      if(document.getElementById("climbUpdate")) return;
+      var bar=document.createElement("div");
+      bar.id="climbUpdate"; bar.className="update-banner"; bar.setAttribute("role","status");
+      bar.innerHTML='<span>A new version of Climb ACT is ready.</span><button class="btn small" type="button">Reload</button>';
+      bar.querySelector("button").addEventListener("click", function(){ location.reload(); });
+      document.body.appendChild(bar);
+    });
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
 }
 
 /* ---------- Boot ---------- */
