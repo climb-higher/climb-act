@@ -658,7 +658,7 @@ function startGuest(){
   }
   guestOpenOnHome();
   applyChrome(); save(); render();
-  toast("⛰️","You're in","No account needed. Save later if you want this climb on other devices.");
+  toast("⛰️","You're in","Progress is saved on this device only.");
 }
 
 /* ---------- Helpers ---------- */
@@ -776,6 +776,7 @@ function chrome(body, tab){ return siteHeader(tab)+'<div class="container">'+bod
 function siteHeader(tab){
   var L=levelFromXp(state.xp);
   var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Study guide"],["profile","Dashboard"]];
+  if(!FLAGS.FRIENDS) items=items.filter(function(x){ return x[0]!=="friends"; });
   var nav=items.map(function(x){ return '<button class="navlink'+(tab===x[0]?" on":"")+'" data-act="go" data-arg="'+x[0]+'">'+x[1]+'</button>'; }).join("");
   return '<header class="site-header"><div class="hwrap">'
     +'<div class="brand" data-act="go" data-arg="home"><span class="logo">⛰️</span><span class="wordmark">Climb ACT</span></div>'
@@ -940,7 +941,7 @@ function viewHome(){
     +'<div class="card soft"><div class="between"><div><b>Level '+L+'</b> · <span class="muted">'+esc(levelTitle(L))+'</span></div>'
       +'<div class="mono tiny muted">'+xpInto+' / '+xpSpan+' XP</div></div>'
       +'<div class="bar xp" style="margin-top:9px"><i style="width:'+clamp(xpInto/xpSpan*100,3,100)+'%"></i></div></div>'
-    +(isGuest()?'<div class="card guest-banner"><div class="between" style="align-items:flex-start;gap:12px"><div><b>Climb now, save later</b><div class="muted tiny" style="margin-top:4px">Your progress stays on this device. Create a free account when you want it to follow you.</div></div><button class="btn small" data-act="showSave" style="width:auto;flex-shrink:0">Save climb</button></div></div>':'')
+    +(isGuest()?'<div class="card guest-banner"><b>On this device</b><div class="muted tiny" style="margin-top:4px">Progress is saved on this device only.</div></div>':'')
     +'<button class="btn" data-act="quickClimb">Drill · 5 questions</button>'
     +'<button class="btn ghost" data-act="go" data-arg="learn">📚 Learn &amp; practice</button>'
     +'<div class="card" data-act="startFullTest" style="cursor:pointer;background:linear-gradient(120deg,#231a48,#3a2560);border-color:var(--accent)"><div class="between"><div class="row"><div style="font-size:24px">🧭</div><div><b>'+esc(BANKAPI.FULL_TEST_TITLE)+'</b><div class="muted tiny">'+actTotals(false).n+' questions · '+actTotals(false).label+' core · '+actTotals(true).n+' · '+actTotals(true).label+' with Science</div></div></div><span style="color:var(--sun1);font-size:20px">›</span></div></div>'
@@ -957,8 +958,9 @@ function aboutAscend(){   // front-page "About us" — what Ascend is + gamified
     {i:"🧭",t:"Full-length timing practice",d:"Enhanced ACT counts and times: "+actTotals(false).n+" questions, "+actTotals(false).label+" core ("+actTotals(true).n+" and "+actTotals(true).label+" with Science). Beta until every section can be built from reviewed passages. Not an official score."},
     {i:"🎲",t:"Endless Quiz Lab",d:"Generate fresh questions on any skill, any time you want more reps."},
     {i:"🏅",t:"Master &amp; track",d:"Score 10/10 to master a skill and watch every skill fill up in the Progress tab."},
-    {i:"🤝",t:"Climb with friends",d:"Add friends, compare on the leaderboard, and stay motivated together."}
+    {i:"🤝",t:"Climb with friends",d:"Add friends, compare on the leaderboard, and stay motivated together.", hide:!FLAGS.FRIENDS}
   ];
+  feats=feats.filter(function(f){ return !f.hide; });
   var stats=[["1–36","goal you set"],["4","sections"],[String(actTotals(false).n),"core questions"],["30","skills"],[String(Q.length),"in practice"]];
   return '<details class="about-card">'
     +'<summary class="about-head"><div><div class="eyebrow" style="color:var(--sun1)">About us</div>'
@@ -1410,7 +1412,10 @@ function viewProfile(){
     +'<button class="btn ghost small" data-act="install">📲 Install Climb ACT as an app</button>'
     +'<button class="btn ghost small" data-act="signOut">Log out'+(curAcct()?' · @'+esc(curAcct().username):'')+'</button>'
     +'<button class="btn ghost small" data-act="resetAll">Reset all progress</button>'
-    +'<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
+    +'<button class="btn ghost small" data-act="newStudent">New student on this device</button>'
+    +(cloudReady()
+      ? '<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
+      : '<div class="badge-note">Progress is saved on this device only.</div>')
     +'</div>';
   return out;
 }
@@ -1848,7 +1853,16 @@ function viewLesson(){   // combined module page: lesson + practice entry
 
 /* ================= ACTIONS ================= */
 var ACTIONS={
-  go:function(scr){ if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  newStudent:function(){
+    if(!confirm("Start over on this device? Progress saved here will be cleared.")) return;
+    state=defaultState();
+    state.screen="home";
+    state.profile.name="Climber";
+    state.profile.username="guest";
+    initMastery(state);
+    save(); render();
+  },
   authMode:function(m){ authMode=m; authErr=""; authVals={}; render(); },
   startGuest:function(){ startGuest(); },
   showSave:function(){ clearSession(); authMode="signup"; authErr=""; authVals={}; render(); },
@@ -2003,7 +2017,7 @@ function viewAuth(){
   return '<div class="auth-wrap"><div class="auth-card">'
     +'<div class="auth-logo">🏔️</div>'
     +'<h1 class="auth-title">Climb ACT</h1>'
-    +'<p class="auth-sub">'+(signup?"Save this climb so it follows you.":"Welcome back — sign in to keep climbing.")+'</p>'
+    +'<p class="auth-sub">'+(signup?"Create an account on this copy.":"Welcome back.")+'</p>'
     +(authErr?'<div class="auth-err">'+esc(authErr)+'</div>':'')
     +'<p class="auth-switch" style="margin-bottom:14px"><a data-act="startGuest">← Keep going as a guest</a></p>'
     +'<button class="gbtn" data-act="doGoogle"><span class="gicon">G</span> Continue with Google</button>'
@@ -2023,7 +2037,7 @@ function viewAuth(){
         +'<div class="field"><label>Password</label>'+pwField("au_pw","Your password","doSignIn","current-password")+'</div>'
         +'<button class="btn" data-act="doSignIn">Sign in</button>'
         +'<p class="auth-switch">New to Climb ACT? <a data-act="authMode" data-arg="signup">Create an account</a></p>')
-    +'<p class="auth-note">Accounts sync progress across devices. We never store your password in this app.</p>'
+    +'<p class="auth-note">'+(cloudReady()?"Accounts sync progress across devices. We never store your password in this app.":"Progress is saved on this device only. Sign-in is not set up on this copy.")+'</p>'
     +'</div>'+siteFooter()+'</div>';
 }
 function render(){
@@ -2034,12 +2048,12 @@ function render(){
   else if(s==="session") html=viewSession();
   else if(s==="summary") html=viewSummary();
   else if(s==="review") html=chrome(viewReview(),"profile");
-  else if(s==="friends") html=chrome(viewFriends(),"friends");
+  else if(s==="friends") html=FLAGS.FRIENDS?chrome(viewFriends(),"friends"):chrome(viewHome(),"home");
   else if(s==="tutor") html=chrome(viewTutor(),"tutor");
   else if(s==="profile") html=chrome(viewProfile(),"profile");
   else if(s==="editprofile") html=chrome(viewEditProfile(),"profile");
   else if(s==="accounts") html=chrome(viewAccounts(),"profile");
-  else if(s==="friendprofile") html=chrome(viewFriendProfile(),"friends");
+  else if(s==="friendprofile") html=FLAGS.FRIENDS?chrome(viewFriendProfile(),"friends"):chrome(viewHome(),"home");
   else if(s==="learn") html=chrome(viewLearn(),"learn");
   else if(s==="progress") html=chrome(viewProgress(),"progress");
   else if(s==="lesson") html=chrome(viewLesson(),"learn");
