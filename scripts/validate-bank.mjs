@@ -39,7 +39,8 @@ function repeatedParagraph(text, label) {
 const held = new Set([
   "naep-mat-12-2024-102610",
   "naep-mat-12-2024-102611",
-  "naep-mat-12-2024-102630"
+  "naep-mat-12-2024-102630",
+  "naep-mat-8-2024-90188"
 ]);
 
 for (const q of prepared.enabled) {

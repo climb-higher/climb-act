@@ -23,10 +23,13 @@
     { id: "science", name: "Science", ico: "🔬", present: 34, n: 34, min: 40, optional: true, units: { passage: false } }
   ];
 
+  // Figure descriptions with no question after them. 102620, 102629, and 102631
+  // still ask a question after the figure text, so they stay in the bank.
   var NAEP_MISSING = {
     "naep-mat-12-2024-102610": 1,
     "naep-mat-12-2024-102611": 1,
-    "naep-mat-12-2024-102630": 1
+    "naep-mat-12-2024-102630": 1,
+    "naep-mat-8-2024-90188": 1
   };
 
   var MATH_QUOTAS = [
