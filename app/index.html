@@ -1605,11 +1605,16 @@ function testNext(){
   if(t.qi<t.queue.length){ save(); render(); return; }
   finishSection();
 }
+function answerMap(list){
+  var m={};
+  (list||[]).forEach(function(a){ if(a && a.id) m[a.id]=a; });
+  return m;
+}
 function finishSection(){
   var t=state.test;
-  var ans=t.answers.filter(function(a){return a.sec===t.section;});
-  var total=t.queue?t.queue.length:ans.length, correct=ans.filter(function(a){return a.correct;}).length;
-  t.secScores[t.section]={score:actSectionScore(correct,total),correct:correct,total:total,presented:total};
+  var scored=BANKAPI.scoreQueue(t.queue||[], answerMap(t.answers), findQ, SKILLS);
+  if(FLAGS.SCALED_SCORE) scored.score=actSectionScore(scored.correct, scored.presented);
+  t.secScores[t.section]=scored;
   var run=t.run || actSectionsFor(t).map(function(s){ return s.id; });
   if(t.si<run.length-1){ t.phase="secInterstitial"; stopTimer(); save(); render(); }
   else finishTest();
@@ -1631,13 +1636,16 @@ function finishTest(){
   var t=state.test; stopTimer();
   bumpStreak(); markToday(); state.stats.sessions++;
   unlock("first_ascent"); unlock("summit_test"); checkAchievements();
-  var e=t.secScores.english||{score:1,correct:0,total:0};
-  var m=t.secScores.math||{score:1,correct:0,total:0};
-  var r=t.secScores.reading||{score:1,correct:0,total:0};
-  var sci=t.secScores.science||null;
-  var composite=Math.max(1, Math.min(36, Math.round((e.score+m.score+r.score)/3)));
-  state.lastTest={ english:e, math:m, reading:r, science:sci, total:composite,
-    includeScience:t.includeScience!==false && !!sci, xp:t.xp,
+  var taken={};
+  ["english","math","reading","science"].forEach(function(id){ if(t.secScores[id]) taken[id]=t.secScores[id]; });
+  var skipped=[];
+  ACT_SECTIONS.forEach(function(s){
+    if(taken[s.id]) return;
+    if(s.optional && t.includeScience===false) return;
+    skipped.push({id:s.id, name:s.name, present:s.present, min:s.min});
+  });
+  state.lastTest={ english:taken.english||null, math:taken.math||null, reading:taken.reading||null, science:taken.science||null,
+    skipped:skipped, beta:true, includeScience:t.includeScience!==false, xp:t.xp,
     secs:Math.round((Date.now()-t.start)/1000) };
   state.test=null; state.screen="testresults"; save(); render();
 }
@@ -1721,24 +1729,34 @@ function viewTest(){
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
 }
 function viewTestResults(){
-  var r=state.lastTest, p=state.profile, delta=r.total-p.currentScore;
-  function row(label,sec){
-    if(!sec) return "";
-    return '<div class="stat"><div class="muted tiny">'+label+'</div><div class="big">'+sec.score+'</div><div class="tiny muted">'+sec.correct+'/'+sec.total+' · out of 36</div></div>';
+  var r=state.lastTest;
+  function bars(sec){
+    var areas=sec.byArea||{};
+    return Object.keys(areas).map(function(name){
+      var a=areas[name], pct=a.n?Math.round(100*a.c/a.n):0;
+      return '<div class="between" style="margin-top:8px"><span>'+esc(name)+'</span><span class="mono tiny">'+a.c+' / '+a.n+'</span></div>'
+        +'<div class="bar good" style="margin-top:4px"><i style="width:'+pct+'%"></i></div>';
+    }).join("");
   }
-  return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
-    +'<div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Full-length practice test</div>'
-    +'<div class="mono" style="font-size:52px;font-weight:800;color:var(--sun1);line-height:1.05">'+r.total+'</div>'
-    +'<div class="muted tiny">unofficial composite · out of 36 · English + Math + Reading</div>'
-    +'<div class="stat-grid" style="margin-top:8px">'
-      +row("English",r.english)+row("Math",r.math)+row("Reading",r.reading)+(r.science?row("Science",r.science):"")
-      +'<div class="stat"><div class="muted tiny">vs your start</div><div class="big" style="color:'+(delta>=0?"var(--good)":"var(--bad)")+'">'+(delta>=0?"+":"")+delta+'</div></div>'
-      +'<div class="stat"><div class="muted tiny">Time · XP</div><div class="big">'+Math.floor(r.secs/60)+'m</div><div class="tiny muted">+'+r.xp+' XP</div></div>'
-    +'</div>'
-    +'<div class="badge-note" style="margin-top:8px">This is an unofficial practice composite. Take official practice on <a href="https://www.act.org/" target="_blank" rel="noopener">ACT.org</a> before test day. Science is optional on the enhanced ACT and is not in the composite. This is not an official score.</div>'
-    +'<div class="stack" style="margin-top:12px">'
-      +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">📓 Review missed questions</button>':'')
-      +'<button class="btn" data-act="go" data-arg="home">Back to mountain</button>'
+  function block(label, sec){
+    if(!sec) return "";
+    var shown=sec.presented!=null?sec.presented:sec.total;
+    return '<div class="card" style="text-align:left"><div class="between"><b>'+label+'</b><span class="mono">'+sec.correct+' / '+shown+' ('+(sec.pct!=null?sec.pct:0)+'%)</span></div>'
+      +bars(sec)+'</div>';
+  }
+  var skipped=(r.skipped||[]).map(function(s){ return s.name+" ("+s.present+" Q · "+s.min+" min)"; }).join(", ");
+  return '<div class="pad stack" style="min-height:88vh;max-width:600px;margin:0 auto">'
+    +'<div class="center"><div style="font-size:44px">🧭</div><div class="eyebrow" style="color:var(--sun1)">Timing practice results</div>'
+    +'<h1 style="margin-top:4px">Correct out of the questions you saw</h1>'
+    +'<p class="muted">This is not a 1–36 ACT score.</p></div>'
+    +block("English", r.english)+block("Math", r.math)+block("Reading", r.reading)+block("Science", r.science)
+    +(skipped?'<p class="tiny muted">Not included, because the bank cannot fill them yet: '+esc(skipped)+'.</p>':'')
+    +'<div class="badge-note">'+esc(BANKAPI.FIELD_TEST_NOTE)+'</div>'
+    +'<div class="stat"><div class="muted tiny">Time · XP</div><div class="big">'+Math.floor(r.secs/60)+'m</div><div class="tiny muted">+'+r.xp+' XP</div></div>'
+    +'<div class="stack">'
+      +(state.missed.length?'<button class="btn ghost small" data-act="go" data-arg="review">Review missed questions</button>':'')
+      +'<button class="btn" data-act="go" data-arg="home">Back to your goal</button>'
+      +'<p class="tiny muted">A full official form: <a href="'+OFFICIAL_PRACTICE_URL+'" target="_blank" rel="noopener">ACT\'s free practice tests</a>.</p>'
       +resourcesCard(true)
     +'</div></div>';
 }
