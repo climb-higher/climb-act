@@ -25,6 +25,28 @@ export function originalProv(extra) {
   }, extra || {});
 }
 
+function itemProv(spec) {
+  if (spec.prov) return originalProv(spec.prov);
+  let passage = null;
+  for (const candidate of readingPassages) {
+    if (candidate.id === spec.passageId) passage = candidate;
+  }
+  const base = passage && passage.prov;
+  if (base && base.use && base.use !== "original") {
+    return Object.assign({}, base, {
+      item_author: AUTHOR,
+      item_license: "CC BY 4.0",
+      item_license_url: "https://creativecommons.org/licenses/by/4.0/",
+      question_author: AUTHOR,
+      review_status: "draft-needs-human-blind-solve",
+      reviewer: "",
+      reviewed: "",
+      created: "2026-12-13"
+    });
+  }
+  return originalProv();
+}
+
 function mc(spec) {
   return {
     id: spec.id,
@@ -42,7 +64,7 @@ function mc(spec) {
     src: "cact-v2",
     scored: spec.status === "held-out" ? false : true,
     status: spec.status || "enabled",
-    prov: originalProv(spec.prov || {})
+    prov: itemProv(spec)
   };
 }
 
@@ -56,7 +78,7 @@ export const readingPassages = [
     formSlot: 5,
     headnote: "Original short story written for Climb ACT practice. Adele helps at her aunt's bait shop on a lake that freezes early.",
     prov: originalProv({ inspiration: "Original scene. Not based on a published story." }),
-    text: `Adele wiped the counter of the bait shop and watched the lake go the color of a tin roof. Her aunt Marisol was in the back room, feeding ice into the cooler that kept the minnows. The four o'clock bus would stop at the end of the gravel lane in twenty minutes. Adele's fare, two dollars in quarters, sat in the pocket of her coat on the stool. She did not pick the coat up.
+    text: `Salt from the trucks on the highway had dried in a pale film on the shop window. Adele wiped the counter of the bait shop and watched the lake through that film as the water went the color of a tin roof. Her aunt Marisol was in the back room, feeding ice into the cooler that kept the minnows. The four o'clock bus would stop at the end of the gravel lane in twenty minutes. Adele's fare, two dollars in quarters, sat in the pocket of her coat on the stool. She did not pick the coat up.
 
 On the shelf under the register was the notebook her uncle had kept for eleven winters. Each page was a date, a place on the lake, and a thickness of ice written in inches. The early pages were in his small, squared hand. Adele had read them so often that she could see the January entries without turning to them: four inches at the point, six off the weed bed, eight where the old channel ran dark under the snow.
 
@@ -66,7 +88,7 @@ She slid the book back into the drawer when she heard the ice machine start. Her
 
 The bus turned at the highway and came down the lane with its lights already on. Adele stood at the shop window until it stopped, waited, and pulled away. The quarters stayed in the coat. She took the notebook, a hand auger, and the long screwdriver her uncle had used to feel for soft ice, and she went out by the side door so the bell would not ring.
 
-At the point, the ice looked solid, a pale lid on the water. The notebook's last page, written the week before in the leaning hand, said the ice there was five inches at sunrise and thinner by an inch after noon. The sun was not up. Adele knelt where the page said "old channel" and set the auger. The ice gave a dry tick, then a softer one. She stopped, the way the notebook said to stop if the second sound came too soon, and she wrote four inches in the margin of that page in her own handwriting. She did not cross out the five.
+At the point, the ice looked solid, a pale lid on the water. The notebook's last page, written the week before in the leaning hand, said the ice there was five inches at sunrise and thinner by an inch after noon. The sun was already down behind the pines. Adele knelt at the point and set the auger. The ice gave a dry tick, then a softer one. She stopped, the way the notebook said to stop if the second sound came too soon, and she wrote four inches in the margin beside the point, in her own handwriting. She did not cross out the five.
 
 Walking back, she kept to the dark seam the page had named. Seam, in the notebook, meant the line where the autumn ice met the ice that formed later. She could see it only because the light was still flat. When the shop's porch light came on, she closed the book. Her aunt would ask where she had been. Adele practiced an answer about the minnow cooler and knew, even as she practiced it, that the answer would not be the truth.`
   },
@@ -160,7 +182,7 @@ If by magic we could pull a plug and drain the Pacific Ocean, we would see a mos
     id: "cact-v2-rd-pair-001",
     sec: "reading",
     title: "Harbor Street (paired passages)",
-    genre: "Paired passages",
+    genre: "Social science",
     format: "paired",
     formSlot: 9,
     headnote: "Passage A and Passage B are original passages written for Climb ACT practice. Both discuss one curb lane on a fictional street called Harbor Street. The counts were invented for these passages.",
@@ -195,7 +217,7 @@ Harbor Street is also the flat route from the high school to the public library.
 | March 5 | 7.4 | 18 |
 | March 6 | 6.9 | 26 |
 
-On the two higher predictions, March 4 and March 5, the line sat closer to the dune than it had on March 3. March 5 was the highest prediction and the closest line. On March 6 the prediction fell from 7.4 feet to 6.9 feet, and the line moved from 18 feet back out to 26 feet.
+On the next two days, March 4 and March 5, the higher predictions went with a line closer to the dune than on March 3. March 5 was the highest prediction and the closest line. On March 6 the prediction fell from 7.4 feet to 6.9 feet, and the line moved from 18 feet back out to 26 feet.
 
 The group wrote that the table fits a simple pattern: in these four noons, a higher predicted tide went with a wrack line closer to the dune. They also wrote the limit. A stronger onshore wind could push seaweed up the beach even on a lower tide, and they had not recorded the wind. The table can support a description of these four days. It cannot show that tide height was the only cause.`
   }
@@ -209,98 +231,98 @@ const pair = "cact-v2-rd-pair-001";
 const beach = "cact-v2-rd-nsc-002";
 
 export const readingItems = [
-  mc({ passageId: lit, id: lit + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "A",
+  mc({ passageId: lit, id: lit + "-q1", order: 6, skill: "central-ideas", rc: "KID", correct: "A",
     stem: "In \"Salt on the Window,\" what is Adele's story mainly about?",
     choices: [
-      "After noticing that the notebook's later pages are in a different hand, she checks one sunrise measurement herself and is not ready to talk about it.",
-      "The story is mainly a set of steps for cutting a hole in lake ice with an auger.",
-      "Adele wants her aunt to sell the bait shop because the October pages were written too hard.",
-      "The story explains why the four o'clock bus has stopped serving the gravel lane."
+      "After noticing a new handwriting in the notebook, she checks the ice before dark and is not ready to talk about it.",
+      "After learning the steps for using an auger, she decides the bait shop should close for the winter.",
+      "After missing the four o'clock bus, she asks her aunt to explain the October pages that same evening.",
+      "After counting the wax worms, she rewrites the notebook so every page is in her own hand."
     ],
-    exp: "The scenes move from the changed handwriting, to Adele hiding the notebook, to her letting the bus go so she can measure the ice, to a return answer she knows is not true. The auger is one action, not the subject of the whole story. She never mentions selling the shop. The bus does stop; she watches it leave." }),
-  mc({ passageId: lit, id: lit + "-q2", order: 2, skill: "close-reading", rc: "KID", correct: "B",
+    exp: "The scenes move from the changed handwriting, to Adele hiding the notebook, to her letting the bus go so she can measure the ice before the light is gone, to a return answer she knows is not true. She does not close the shop, she does not ask her aunt, and she adds one margin note rather than rewriting the book." }),
+  mc({ passageId: lit, id: lit + "-q2", order: 2, skill: "close-reading", rc: "KID", correct: "C",
     stem: "According to \"Salt on the Window,\" on which page does the notebook's handwriting change?",
     choices: [
       "The January page that records eight inches in the old channel",
-      "The page dated October 2",
       "The last page, which was written the week before Adele's walk",
+      "The page dated October 2",
       "The page where Adele writes four inches in the margin"
     ],
     exp: "The passage says the change came on the page for October 2. The January notes are earlier, in her uncle's hand. The last page is in the leaning hand, but it is not where the change begins. Adele's margin note is her own addition at the end of the walk." }),
-  mc({ passageId: lit, id: lit + "-q3", order: 3, skill: "close-reading", rc: "KID", diff: 4, correct: "A",
+  mc({ passageId: lit, id: lit + "-q3", order: 3, skill: "close-reading", rc: "KID", diff: 4, correct: "B",
     stem: "It is most reasonable to infer that Adele lets the four o'clock bus leave because she",
     choices: [
-      "plans to measure the ice at the point while the sun is still down.",
       "has lost the two dollars she needs for the fare.",
+      "plans to measure the ice at the point while enough flat light remains.",
       "is not permitted to carry an auger onto the bus.",
       "believes the bus no longer stops on the gravel lane."
     ],
-    exp: "She leaves the fare in the coat, watches the bus depart, and goes to the point with the notebook while the sun is not up. The page she uses is a sunrise measurement. The quarters are still in the coat, so she has not lost them. Nothing is said about a rule against tools, and she sees the bus stop." }),
-  mc({ passageId: lit, id: lit + "-q4", order: 4, skill: "words-in-context", rc: "CAS", correct: "A",
-    stem: "As used in \"Salt on the Window,\" the notebook's word \"seam\" means",
+    exp: "She leaves the fare in the coat, watches the bus depart, and goes to the point with the notebook after the sun is already down behind the pines, while the light is still flat enough to see the seam. The quarters are still in the coat, so she has not lost them. Nothing is said about a rule against tools, and she sees the bus stop." }),
+  mc({ passageId: lit, id: lit + "-q4", order: 4, skill: "words-in-context", rc: "CAS", correct: "D",
+    stem: "As used in \"Salt on the Window,\" the light that is \"still flat\" is light that is",
     choices: [
-      "the line where autumn ice meets ice that formed later.",
-      "a stitched seam in Adele's coat.",
-      "a crack that the notebook treats as too dangerous to follow.",
-      "the gravel lane where the bus turns around."
+      "dull, as if the afternoon itself did not matter to Adele.",
+      "coming from the porch lamp that comes on as she walks back.",
+      "level with the ice, the way a sheet of paper is level.",
+      "even and low, which is why she can still see the seam."
     ],
-    exp: "The passage defines the word: a seam is the line where the autumn ice met the ice that formed later. Adele walks along it. It is not the coat, not the lane, and not described as a warning to get off the ice." }),
-  mc({ passageId: lit, id: lit + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "A",
+    exp: "Adele can see the seam only because the light is still flat, and she closes the book when the porch lamp comes on. The word describes the remaining daylight, even and low, not a mood, not the lamp, and not the ice lying level." }),
+  mc({ passageId: lit, id: lit + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "C",
     stem: "The detail that Adele's bus fare stays in her coat pocket mainly serves to",
     choices: [
+      "prove that the bait shop is short of money that week.",
+      "compare the winter fare with the fare charged in summer.",
       "show that she could have boarded the bus and did not.",
-      "prove that the bait shop is short of money.",
-      "compare winter fares with summer fares.",
       "suggest that her uncle had forgotten to pay her."
     ],
     exp: "The quarters are mentioned so the reader knows the fare was available when she watched the bus leave. The shop's finances, other seasons, and her uncle's pay are not part of the scene." }),
-  mc({ passageId: lit, id: lit + "-q6", order: 6, skill: "relationships", rc: "IKI", correct: "A",
+  mc({ passageId: lit, id: lit + "-q6", order: 1, skill: "relationships", rc: "IKI", correct: "B",
     stem: "Which choice best describes how \"Salt on the Window\" is organized?",
     choices: [
-      "It begins in the shop with the notebook, then follows Adele onto the ice and back.",
       "It argues for a new bus schedule and then reports a study of ice thickness.",
-      "It alternates, paragraph by paragraph, between a January winter and an October winter.",
+      "It begins in the shop with the notebook, then follows Adele onto the ice and back.",
+      "It alternates between a January afternoon and an October afternoon in every paragraph.",
       "It gives the history of the bait shop and ends by explaining how an auger is built."
     ],
-    exp: "The story starts at the counter, stays with the notebook, and then goes out to the point and back toward the porch light. It is not an argument, not a study, and not a history of the shop told in alternating years." }),
-  mc({ passageId: lit, id: lit + "-q7", order: 7, skill: "relationships", rc: "IKI", correct: "A",
+    exp: "The story starts at the counter, stays with the notebook, and then goes out to the point and back toward the porch light. It is not an argument, not a study, and not a history of the shop told in alternating months." }),
+  mc({ passageId: lit, id: lit + "-q7", order: 7, skill: "relationships", rc: "IKI", correct: "D",
     stem: "The October 2 page mainly functions in the story to",
     choices: [
-      "mark the place where the notebook stops being only her uncle's record.",
-      "state the ice thickness at the weed bed.",
+      "state the ice thickness recorded at the weed bed.",
       "show that Adele has decided to tell her aunt the truth that evening.",
-      "introduce the count of the wax-worm delivery."
+      "introduce the count of the wax-worm delivery.",
+      "mark the place where the notebook stops being only her uncle's record."
     ],
     exp: "October 2 is the first page in the other handwriting. The weed-bed figure is a January memory. At the end she is still practicing an answer that is not the truth. The wax worms are a separate question from her aunt." }),
   mc({ passageId: lit, id: lit + "-q8", order: 8, skill: "arguments", rc: "IKI", diff: 4, correct: "A",
     stem: "Which detail from \"Salt on the Window\" best supports the claim that Adele is not ready to discuss the changed notebook?",
     choices: [
-      "She puts the book in the drawer when the ice machine starts, and she answers the question about wax worms without mentioning it.",
-      "She crosses out the five-inch figure and replaces it with her own.",
+      "She puts the book away when the ice machine starts and answers only about the wax worms.",
+      "She crosses out the five-inch figure and replaces it with her own four.",
       "She asks her aunt who wrote the October 2 measurements.",
-      "She leaves the notebook open on the counter while she boards the bus."
+      "She leaves the notebook open on the counter and boards the bus."
     ],
     exp: "Hiding the book and answering a different question show that she avoids the subject. She does not cross out the five, she has not asked, and she does not board the bus or leave the book open." }),
-  mc({ passageId: lit, id: lit + "-q9", order: 9, skill: "close-reading", rc: "KID", correct: "A",
+  mc({ passageId: lit, id: lit + "-q9", order: 9, skill: "close-reading", rc: "KID", correct: "C",
     stem: "According to the notebook page Adele uses at the point, the ice there is",
     choices: [
-      "five inches at sunrise and about an inch thinner after noon.",
       "eight inches along the old channel.",
       "four inches, the figure already written as the page's measurement.",
+      "five inches at sunrise and about an inch thinner after noon.",
       "too thin to walk on once a second sound is heard."
     ],
-    exp: "That page says five inches at sunrise and thinner by an inch after noon. Eight inches is from the January entries. Four inches is Adele's later margin note, not the page's measurement. She stops the auger at the second sound, but the passage does not say the ice cannot be walked on." }),
-  mc({ passageId: lit, id: lit + "-q10", order: 10, skill: "close-reading", rc: "KID", status: "held-out", correct: "A",
+    exp: "That page says five inches at sunrise and thinner by an inch after noon. Eight inches is from the January entries. Four inches is Adele's later margin note beside the point, not the page's earlier measurement. She stops the auger at the second sound, but the passage does not say the ice cannot be walked on." }),
+  mc({ passageId: lit, id: lit + "-q10", order: 10, skill: "close-reading", rc: "KID", status: "held-out", correct: "B",
     stem: "In \"Salt on the Window,\" what does Adele say when her aunt asks about the wax worms?",
     choices: [
-      "That the delivery has been counted",
       "That the delivery never arrived",
+      "That the delivery has been counted",
       "That her uncle used to count them",
       "That the count is written in the ice notebook"
     ],
     exp: "Her aunt asks whether the delivery had been counted, and Adele says it had. The other choices are not in the conversation." }),
 
-  mc({ passageId: ssc, id: ssc + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "B",
+  mc({ passageId: ssc, id: ssc + "-q1", order: 2, skill: "central-ideas", rc: "KID", correct: "B",
     stem: "What is the main claim of \"The Later Bell\"?",
     choices: [
       "Moving the bell to 8:25 raised first-period grades by the same amount at every Linnet County high school.",
@@ -309,7 +331,7 @@ export const readingItems = [
       "Red Oak's shared buses caused its grades to fall during the second semester."
     ],
     exp: "The passage contrasts a drop from 11 percent absent to 7 percent with a three-point grade rise, and it says Red Oak, which did not change, stayed at 12 percent absent. Grades did not move at every school. The survey is about students saying they slept more, not about a measured hour. Red Oak's average stayed at 77; it did not fall." }),
-  mc({ passageId: ssc, id: ssc + "-q2", order: 2, skill: "close-reading", rc: "KID", correct: "C",
+  mc({ passageId: ssc, id: ssc + "-q2", order: 1, skill: "close-reading", rc: "KID", correct: "C",
     stem: "According to \"The Later Bell,\" why did Red Oak keep the 7:40 bell?",
     choices: [
       "Its first-period grades were already higher than the other schools' grades.",
@@ -328,21 +350,21 @@ export const readingItems = [
     ],
     exp: "The three schools went from 11 percent absent to 7 percent. Twelve percent is Red Oak's unchanged rate. 78 and 81 are grade averages. 64 and 21 are survey answers, not absence rates." }),
   mc({ passageId: ssc, id: ssc + "-q4", order: 4, skill: "relationships", rc: "IKI", diff: 4, correct: "D",
-    stem: "The description of Red Oak most strongly supports which inference?",
+    stem: "According to \"The Later Bell,\" why is Red Oak a limited comparison?",
     choices: [
       "Any school that keeps a 7:40 bell will have a 12 percent absence rate.",
       "Sharing buses with a middle school raises first-period grades.",
-      "Students at Red Oak sleep more than students at the other three schools.",
-      "Red Oak is a limited comparison because it kept the early bell for a bus reason, not because it was assigned by chance."
+      "Students at Red Oak reported sleeping more than students at the other three schools.",
+      "It kept the early bell because of its bus routes, and it was not assigned that bell by chance."
     ],
     exp: "The passage says Red Oak is an imperfect comparison and was not chosen by lot. It does not claim that every early school has a 12 percent rate, that buses raise grades, or that Red Oak students sleep more." }),
   mc({ passageId: ssc, id: ssc + "-q5", order: 5, skill: "words-in-context", rc: "CAS", correct: "B",
     stem: "As used in \"The Later Bell,\" the word \"modest\" describes a grade rise that is",
     choices: [
-      "shy and unwilling to be published.",
+      "smaller than the staff had hoped to publish.",
       "small beside the change in absences.",
-      "the average of all four schools.",
-      "too large to have happened in one semester."
+      "the average of all four schools together.",
+      "large enough that one semester cannot contain it."
     ],
     exp: "The staff report calls the three-point rise modest next to the drop in absences. The word is about size, not about shyness, a four-school average, or a result too big to believe." }),
   mc({ passageId: ssc, id: ssc + "-q6", order: 6, skill: "purpose-pov", rc: "CAS", correct: "C",
@@ -358,11 +380,11 @@ export const readingItems = [
     stem: "Which choice best describes the structure of \"The Later Bell\"?",
     choices: [
       "It explains the schedule change, gives the figures, and then states what those figures cannot show.",
-      "It tells a day in one student's life and then quotes the student's grade report.",
-      "It presents two scientific theories and says the evidence cannot decide between them.",
-      "It lists bus routes first and ends with a set of instructions for drivers."
+      "It follows one student through a school day and then quotes that student's grade report.",
+      "It presents the sports objection first and then gives the full set of bus routes.",
+      "It opens with the survey and ends by telling schools how to set a bell."
     ],
-    exp: "The passage moves from the bell change to the absence, grade, and survey figures, and the last page limits what one semester and a survey can claim. It is not a personal narrative, a theory debate, or a driver manual." }),
+    exp: "The passage moves from the bell change to the absence, grade, and survey figures, and the last page limits what one semester and a survey can claim. It does not follow one student, start from the sports objection, or end as instructions for setting a bell." }),
   mc({ passageId: ssc, id: ssc + "-q8", order: 8, skill: "arguments", rc: "IKI", correct: "D",
     stem: "Which figure best supports the claim that the absence drop was tied to the schools that actually moved the bell?",
     choices: [
@@ -377,16 +399,16 @@ export const readingItems = [
     choices: [
       "certain that the rise will continue for several years.",
       "willing to report it, but unwilling to treat it as larger than it is.",
-      "dismissive, because a survey about sleep canceled the grades.",
-      "convinced that Red Oak's unchanged average is a calculation error."
+      "ready to drop it, because the sleep survey replaced the grades.",
+      "ready to treat the rise as proof that later bells improve learning for years."
     ],
-    exp: "The report calls the rise modest and says one semester cannot show that it will last. It does not cancel the grades with the survey or call Red Oak's 77 a mistake." }),
+    exp: "The report calls the rise modest and says one semester cannot show that it will last. It does not drop the grades because of the survey, and it does not treat the rise as proof that lasts for years." }),
   mc({ passageId: ssc, id: ssc + "-q10", order: 10, skill: "close-reading", rc: "KID", status: "held-out", correct: "C",
     stem: "In the board survey in \"The Later Bell,\" what share of later-start students said they were sleeping more?",
     choices: ["7 percent", "11 percent", "64 percent", "21 percent"],
     exp: "The passage says 64 percent said they were sleeping more. Seven and 11 are absence figures. Twenty-one percent is the share that mentioned after-school jobs." }),
 
-  mc({ passageId: hum, id: hum + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "C",
+  mc({ passageId: hum, id: hum + "-q1", order: 5, skill: "central-ideas", rc: "KID", correct: "C",
     stem: "The main idea of \"The Second State\" is that",
     choices: [
       "a black window is always a carving error and should be cut away.",
@@ -405,7 +427,7 @@ export const readingItems = [
     ],
     exp: "She cut the black away and the window became a gap. The road is on the gallery landscapes, not on her block. She carved before the second printing. The path is a feature she notices on the first sheet, not a change she describes making." }),
   mc({ passageId: hum, id: hum + "-q3", order: 3, skill: "relationships", rc: "IKI", diff: 4, correct: "B",
-    stem: "It is most reasonable to infer that Nia wrote \"fixed\" because she",
+    stem: "According to \"The Second State,\" Nia wrote \"fixed\" because she",
     choices: [
       "had already learned the gallery's meaning of the word \"state.\"",
       "believed the first proof was wrong and the second proof corrected it.",
@@ -422,7 +444,7 @@ export const readingItems = [
       "a recorded stage of the block, kept even if the block is carved again."
     ],
     exp: "The passage defines a state as a recorded stage: print, carve more, print again, and keep each printing. Nia's older meaning, an unfinished draft, is the one she has to give up. Mood and apology are not Ms. Pell's meaning." }),
-  mc({ passageId: hum, id: hum + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "B",
+  mc({ passageId: hum, id: hum + "-q5", order: 1, skill: "purpose-pov", rc: "CAS", correct: "B",
     stem: "Ms. Pell asks which sheet Nia would hang if she could not explain the order. The question mainly serves to",
     choices: [
       "require Nia to recycle the heavier sheet.",
@@ -468,16 +490,16 @@ export const readingItems = [
     ],
     exp: "The last sentence says carving again would make a third state, not a confession. She leaves the first proof in the folder. The road belongs to the other artist." }),
   mc({ passageId: hum, id: hum + "-q10", order: 10, skill: "words-in-context", rc: "CAS", status: "held-out", correct: "D",
-    stem: "When Nia first hears \"state\" in class, she takes it to mean",
+    stem: "In the last sentence of \"The Second State,\" a \"confession\" would be",
     choices: [
-      "a stage the artist intends to keep.",
-      "the title of the gallery show.",
-      "the heavier of two proofs.",
-      "an unfinished draft waiting to be corrected."
+      "a speech Nia still owes the afternoon class.",
+      "the caption the gallery label requires.",
+      "the heavier look of the first printed sheet.",
+      "an admission that the earlier proofs had failed."
     ],
-    exp: "The passage says she heard \"state\" the way a teacher uses it for a draft: something unfinished, waiting to be corrected. The other meanings are the ones she has not learned yet, or ideas the essay does not use." }),
+    exp: "The last sentence says another carving would make a third state, not a confession. In that contrast, a confession would be an admission that the earlier proofs had failed. The essay does not make it a speech, a caption, or the weight of the first sheet." }),
 
-  mc({ passageId: nsc, id: nsc + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "B",
+  mc({ passageId: nsc, id: nsc + "-q1", order: 6, skill: "central-ideas", rc: "KID", correct: "B",
     stem: "The excerpt from \"Understanding Plate Motions\" is mainly about",
     choices: [
       "why Iceland is the only place where new crust can form.",
@@ -496,33 +518,33 @@ export const readingItems = [
     ],
     exp: "The passage says the ridge averages about 2.5 centimeters per year, or 25 kilometers in a million years. Seven meters is the Krafla rifting total. Eight to 10 kilometers is the depth of the Pacific trenches, not a yearly rate." }),
   mc({ passageId: nsc, id: nsc + "-q3", order: 3, skill: "relationships", rc: "IKI", diff: 4, correct: "C",
-    stem: "The Krafla description best supports which inference?",
+    stem: "Which conclusion about Krafla follows from the description of those rifting years?",
     choices: [
       "Every rise of the ground at Krafla was followed by an eruption the same day.",
       "The Mid-Atlantic Ridge moves 7 meters in a typical year.",
-      "During the rifting years, a person at Krafla could have observed the ground rise and also crack.",
+      "A person there could have seen the ground rise and crack, and not every episode included an eruption.",
       "Krafla stopped the westward motion of North America."
     ],
-    exp: "The passage says cracks widened, new ones appeared, and the ground would rise 1–2 meters before dropping, sometimes with volcanic activity. It does not say every rise erupted the same day, it does not make 7 meters the ridge's yearly rate, and it does not say Krafla stopped a plate." }),
+    exp: "The passage says cracks widened, new ones appeared, and the ground would rise 1–2 meters before dropping. Only some of those events came with volcanic activity, so an observer could see the rise and the cracking without every episode being an eruption. It does not make 7 meters the ridge's yearly rate, and it does not say Krafla stopped a plate." }),
   mc({ passageId: nsc, id: nsc + "-q4", order: 4, skill: "words-in-context", rc: "CAS", correct: "D",
     stem: "In the Krafla paragraph, \"signalling\" an impending eruption most nearly means",
     choices: [
-      "sending a radio message to ships on the Mid-Atlantic Ridge.",
-      "dropping the ground by 7 meters.",
-      "proving that the eruption had already ended.",
+      "posting a written notice for visitors at the volcano.",
+      "dropping the ground by the whole 7-meter total in one day.",
+      "showing that the eruption had already ended.",
       "giving a sign that an eruption was about to happen."
     ],
-    exp: "The ground rises and then drops, signalling an impending eruption: the drop is a sign that an eruption is coming. It is not a radio call, not the 7-meter total by itself, and not a sign that the eruption is over." }),
+    exp: "The ground rises and then drops, signalling an impending eruption: the drop is a sign that an eruption is coming. It is not a posted notice, not the 7-meter total in a single day, and not a sign that the eruption is over." }),
   mc({ passageId: nsc, id: nsc + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "A",
     stem: "The conveyor-belt sentence mainly helps the reader",
     choices: [
       "picture plates moving apart while new crust is carried away from a ridge.",
-      "prove that factories built the ocean floor.",
-      "compare the speed of a belt with the speed of a trench.",
-      "introduce Harry Hess as the inventor of the conveyor belt."
+      "argue that new crust forms only where one plate sinks under another.",
+      "compare the speed of a factory belt with the speed of a trench.",
+      "introduce Harry Hess as the person who built the first ridge."
     ],
-    exp: "The sentence is an image for plates moving in opposite directions and carrying new crust away from the ridge. It is not a claim about factories, trenches, or an invention by Hess. Hess is named later for the idea that crust is destroyed as well as created." }),
-  mc({ passageId: nsc, id: nsc + "-q6", order: 6, skill: "relationships", rc: "IKI", correct: "B",
+    exp: "The sentence is an image for plates moving in opposite directions and carrying new crust away from the ridge. Sinking belongs to the later paragraphs about convergent boundaries. The belts are not factory equipment, and Hess is named later for the idea that crust is destroyed as well as created." }),
+  mc({ passageId: nsc, id: nsc + "-q6", order: 1, skill: "relationships", rc: "IKI", correct: "B",
     stem: "Which choice best describes the structure of this excerpt?",
     choices: [
       "It gives a timeline of one eruption and then lists the cities that felt it.",
@@ -541,24 +563,24 @@ export const readingItems = [
     ],
     exp: "Iceland is called a natural laboratory for studying on land the processes that also happen on a submerged ridge, and Krafla supplies measured rifting. Africa is a separate example. The paragraphs do not say volcanoes stop new crust, and they are not about the Pacific trenches." }),
   mc({ passageId: nsc, id: nsc + "-q8", order: 8, skill: "arguments", rc: "IKI", correct: "A",
-    stem: "Which sentence best supports the claim that the Atlantic grew from a much smaller body of water?",
+    stem: "Which detail best supports the claim that the Atlantic's growth took a very long time?",
     choices: [
       "Seafloor spreading over the past 100 to 200 million years turned a tiny inlet between the continents into the present ocean.",
       "The ground at Krafla rose 1–2 meters before some eruptions.",
       "Pacific trenches are 8 to 10 kilometers deep.",
-      "The Earth's size has not changed significantly during the past 600 million years."
+      "Iceland straddles the Mid-Atlantic Ridge and can be studied on land."
     ],
-    exp: "The Atlantic sentence states that growth directly. Krafla and the trenches are other examples. The Earth's size is the reason given for destruction of crust, not the evidence that the Atlantic widened." }),
+    exp: "The 100-to-200-million-year span is the detail that makes the growth a very long process, from a tiny inlet to the present ocean. Krafla's rise, the trench depths, and Iceland's location do not give that span of time." }),
   mc({ passageId: nsc, id: nsc + "-q9", order: 9, skill: "close-reading", rc: "KID", correct: "D",
     stem: "According to the excerpt, rifting at Krafla from 1975 to 1984 displaced the ground by a total of about",
     choices: ["1–2 meters", "2.5 centimeters", "25 kilometers", "7 meters"],
     exp: "The passage says the displacements caused by rifting totalled about 7 meters. One to two meters is how far the ground would rise before dropping. The other figures are the ridge's spreading rate and a million-year distance." }),
   mc({ passageId: nsc, id: nsc + "-q10", order: 10, skill: "close-reading", rc: "KID", status: "held-out", correct: "B",
     stem: "According to the excerpt, the Pacific trenches described in the last paragraph are about",
-    choices: ["2.5 centimeters deep", "8 to 10 kilometers deep", "7 meters deep", "600 million years deep"],
-    exp: "The last paragraph says the trenches are 8 to 10 km deep. The other numbers belong to the spreading rate, the Krafla total, and the span of time discussed for the Earth's size." }),
+    choices: ["2.5 centimeters deep", "8 to 10 kilometers deep", "7 meters deep", "8 to 10 meters deep"],
+    exp: "The last paragraph says the trenches are 8 to 10 km deep. 2.5 centimeters is the ridge's yearly spreading rate. 7 meters is the Krafla total. 8 to 10 meters uses the right digits and the wrong unit." }),
 
-  mc({ passageId: pair, id: pair + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "A",
+  mc({ passageId: pair, id: pair + "-q1", order: 3, skill: "central-ideas", rc: "KID", correct: "A",
     stem: "The main claim of Passage A in \"Harbor Street\" is that",
     choices: [
       "the bus-only lane should remain in effect all day, not only in the early morning.",
@@ -576,7 +598,7 @@ export const readingItems = [
       "400 students to two loading spaces."
     ],
     exp: "Passage A says the trip used to take 22 minutes and fell to 14 minutes at 8:00 a.m. The other choices mix the hours of the lane, the direction of the change, or numbers from Passage B and the loading spaces." }),
-  mc({ passageId: pair, id: pair + "-q3", order: 3, skill: "purpose-pov", rc: "CAS", correct: "B",
+  mc({ passageId: pair, id: pair + "-q3", order: 1, skill: "purpose-pov", rc: "CAS", correct: "B",
     stem: "In Passage A, the alley is mentioned mainly to",
     choices: [
       "argue that shops should move off Harbor Street.",
@@ -624,12 +646,12 @@ export const readingItems = [
   mc({ passageId: pair, id: pair + "-q8", order: 8, skill: "arguments", rc: "IKI", diff: 4, correct: "D",
     stem: "The two Harbor Street authors differ mainly over",
     choices: [
-      "whether the number 12 bus exists.",
+      "whether the city's six-week count should be thrown out.",
       "whether a faster morning trip was measured.",
       "whether Harbor Street passes the high school.",
       "whether the bus-only lane should last all day or only through the morning."
     ],
-    exp: "Both accept the morning measurement and the street's connection to the high school. Passage A wants the lane all day. Passage B wants it only from 7:00 to 9:00 so bikes can use the curb later." }),
+    exp: "Both accept the morning measurement and the street's connection to the high school, so the disagreement is not about throwing out the count. Passage A wants the lane all day. Passage B wants it only from 7:00 to 9:00 so bikes can use the curb later." }),
   mc({ passageId: pair, id: pair + "-q9", order: 9, skill: "arguments", rc: "IKI", diff: 4, correct: "A",
     stem: "How would the author of Passage B most likely respond to Passage A's claim that the 14-minute trip should be protected at noon as well as at eight?",
     choices: [
@@ -649,7 +671,7 @@ export const readingItems = [
     ],
     exp: "Passage A says deliveries can use the alley between 9:00 a.m. and 4:00 p.m., when most shops receive stock. The other ranges are the morning-only idea, the time of the bus count, and the all-day red lane." }),
 
-  mc({ passageId: beach, id: beach + "-q1", order: 1, skill: "central-ideas", rc: "KID", correct: "C",
+  mc({ passageId: beach, id: beach + "-q1", order: 5, skill: "central-ideas", rc: "KID", correct: "C",
     stem: "The main point of \"Vesper Beach\" is that",
     choices: [
       "wind, not tide, moved the wrack line on all four days.",
@@ -677,15 +699,15 @@ export const readingItems = [
     ],
     exp: "The prediction went from 7.4 feet to 6.9 feet, and the line went from 18 feet to 26 feet, which is farther from the dune. It did not reach the toe." }),
   mc({ passageId: beach, id: beach + "-q4", order: 4, skill: "words-in-context", rc: "CAS", correct: "D",
-    stem: "In \"Vesper Beach,\" \"wrack\" means",
+    stem: "In \"Vesper Beach,\" a \"posted\" tide prediction is one that",
     choices: [
-      "the posted tide prediction.",
-      "the toe of the dune.",
-      "an onshore wind strong enough to move sand.",
-      "the line of seaweed and broken reed left at the water's farthest reach."
+      "the students calculated from where the seaweed sat.",
+      "changed because the noon photographs used the same light.",
+      "recorded the weight of the seaweed the group left out.",
+      "was printed on a notice the group could read at the beach."
     ],
-    exp: "The passage defines wrack that way. The prediction, the dune toe, and the wind are separate parts of the account." }),
-  mc({ passageId: beach, id: beach + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "A",
+    exp: "The group read a posted prediction and then measured the line. 'Posted' means the prediction was put up to be read, not that the students calculated it from the seaweed, not that the photographs changed it, and not that it recorded a weight." }),
+  mc({ passageId: beach, id: beach + "-q5", order: 1, skill: "purpose-pov", rc: "CAS", correct: "A",
     stem: "The sentence about onshore wind mainly serves to",
     choices: [
       "limit the claim the table can support.",
@@ -708,8 +730,8 @@ export const readingItems = [
     choices: [
       "list the wind speeds that were left out of the notes.",
       "put the four tide predictions next to the four wrack-line distances.",
-      "prove that noon light changes the height of a tide.",
-      "replace the group's written conclusion."
+      "show that the dune toe itself moved between the four noons.",
+      "replace the group's written conclusion with a new one."
     ],
     exp: "Each row pairs a predicted height with a distance. Wind is absent from the table. Light is the reason they chose noon, not a result in the rows. The conclusion is written after the table and is not replaced by it." }),
   mc({ passageId: beach, id: beach + "-q8", order: 8, skill: "arguments", rc: "IKI", diff: 4, correct: "A",

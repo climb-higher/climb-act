@@ -42,7 +42,7 @@ export const sciencePassages = [
 | 3 p.m. | 16 | 8.3 |
 | 6 p.m. | 13 | 9.4 |
 
-The noon, 3 p.m., and 6 p.m. rows follow the pattern the class expected. The notes do not include shade, rain, or anything added to the water.`
+The notes do not include shade, rain, or anything added to the water.`
   }
 ];
 
@@ -103,7 +103,7 @@ export const mathItems = [
   mc({ sec: "math", id: "cact-v2-ma-002", skill: "systems", rc: "A", diff: 3, correct: "A",
     stem: "At a school store, 2 notebooks and 1 pen cost $11. One notebook and 1 pen cost $7. What is the price of one notebook?",
     choices: ["$4", "$3", "$5", "$7"],
-    exp: "Subtract the second purchase from the first: the extra notebook accounts for $11 minus $7, which is $4. The pen is then $3, and it is not one of the other choices for the notebook." }),
+    exp: "Subtract the second purchase from the first: the extra notebook accounts for $11 minus $7, which is $4. The pen is then $3 (choice B), which is the price of the pen rather than the notebook." }),
   mc({ sec: "math", id: "cact-v2-ma-003", skill: "lin-func", rc: "F", diff: 3, correct: "B",
     stem: "A seedling is 18 cm tall at week 2 and 30 cm tall at week 6. If the height rises by the same amount each week, what is that weekly rise?",
     choices: ["2 cm", "3 cm", "4 cm", "12 cm"],
