@@ -86,7 +86,7 @@ export const englishPassages = [
     prov: originalProv({ inspiration: "Original parks-crew scene. No source passage was used." }),
     text: `[1] [[1|A map of some kind got made that day.]] [2] The map, [[2|finished on Friday,]] showed the main gate in yellow, the garden in green, and the bike racks in blue. [3] Paths ran from the picnic tables to the gate, the garden, and the bike racks. [4] [[3|The north arrow, which was red.]] [5] It showed which way to stand so the painted marks matched the real paths.
 
-[6] The labels on the map [[4|were]] painted in white. [7] Last Friday the crew [[5|paints]] the last path. [8] [[6|The reason the map helped was because]] the gate was marked in yellow. [9] The yellow marks were easy to see from the picnic tables. [10] [[7|On the other hand,]] visitors used them to find the gate. [11] [[8|The shed was locked the brushes stayed dry.]]
+[6] The labels on the map [[4|were]] painted in white. [7] Last Friday the crew [[5|paints]] the last path. [8] [[6|The reason the map helped was because]] the gate was marked in yellow. [9] The yellow marks were easy to see from the picnic tables. [10] [[7|On the other hand,]] visitors used them to find the gate. [11] [[8|The painted paths were wide the visitors could walk side by side.]]
 
 [12] [[9|The wall is made of brick.]] [13] The brushes were washed and stored in the shed after the paint dried. [14] A small legend in the corner explained what each color meant. [Q10] [15] The crew left the map up through the first weekend so the paint would have an audience beyond the painters.`
   }
@@ -305,14 +305,14 @@ export const englishItems = [
     choices: ["NO CHANGE", "For instance,", "Therefore,", "Otherwise,"],
     exp: "Visitors used the marks because the marks were easy to see. That is a result, so 'Therefore' fits. 'On the other hand' signals a contrast. The next sentence is not an example of the marks, and 'otherwise' means 'if not.'" }),
   mc({ passageId: p4, id: p4 + "-q8", order: 8, anchor: 8, skill: "sentence-structure", rc: "CSE", diff: 4, correct: "D",
-    stem: "Which choice most effectively joins the two statements about the shed?",
+    stem: "Which choice most effectively joins the two statements about the paths?",
     choices: [
       "NO CHANGE",
-      "The shed was locked the brushes stayed dry.",
-      "The shed was locked; and the brushes stayed dry.",
-      "The shed was locked, so the brushes stayed dry."
+      "The painted paths were wide, the visitors could walk side by side.",
+      "The painted paths were wide; and the visitors could walk side by side.",
+      "The painted paths were wide, so the visitors could walk side by side."
     ],
-    exp: "The two statements need a boundary and a connecting word. A comma plus 'so' joins the locked shed to the dry brushes. The original, and the version with no punctuation, fuse the clauses. A semicolon followed by 'and' uses both a semicolon and a coordinating conjunction." }),
+    exp: "The two statements need a boundary and a connecting word. A comma plus 'so' joins the wide paths to walking side by side. The original fuses the clauses. A comma with no connecting word is a comma splice. A semicolon followed by 'and' uses both a semicolon and a coordinating conjunction." }),
   mc({ passageId: p4, id: p4 + "-q9", order: 9, anchor: 9, skill: "claims-rhetoric", rc: "POW", diff: 4, correct: "B",
     stem: "Which choice best supports the claim that the map helped on the first weekend?",
     choices: [
