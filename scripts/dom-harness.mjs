@@ -49,6 +49,7 @@ function makeEl(tag, attrs) {
       enter: attrs["data-enter"] || ""
     },
     getAttribute(name) { return Object.prototype.hasOwnProperty.call(el.attrs, name) ? el.attrs[name] : null; },
+    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(el.attrs, name); },
     setAttribute(name, value) {
       el.attrs[name] = String(value);
       if (name === "id") el.id = el.attrs.id;
@@ -94,12 +95,14 @@ function queryAll(scope, sel) {
     (node.children || []).forEach(rec);
   })(scope);
   const attr = sel.match(/^\[([^=\]]+)="([^"]*)"\]$/);
+  const present = sel.match(/^\[([^=\]]+)\]$/);
   const cls = sel.match(/^\.([A-Za-z0-9_-]+)$/);
   const id = sel.match(/^#([A-Za-z0-9_-]+)$/);
   const tag = sel.match(/^[a-z0-9]+$/i);
   for (const node of all) {
     if (node === scope && scope.tagName === "DIV" && scope.id === "app") continue;
     if (attr && node.getAttribute && node.getAttribute(attr[1]) === attr[2]) out.push(node);
+    else if (present && node.getAttribute && node.getAttribute(present[1]) != null) out.push(node);
     else if (cls && node.classList && node.classList.contains(cls[1])) out.push(node);
     else if (id && node.id === id[1]) out.push(node);
     else if (tag && node.tagName === tag[0].toUpperCase()) out.push(node);
@@ -224,6 +227,8 @@ function boot(seed) {
     cancelAnimationFrame() {},
     setTimeout(fn) { timers.push(fn); return timers.length; },
     clearTimeout() {},
+    setInterval() { return 1; },
+    clearInterval() {},
     confirm() { return sandbox._confirm !== false; },
     prompt() { return sandbox._prompt == null ? "" : sandbox._prompt; },
     alert() {},

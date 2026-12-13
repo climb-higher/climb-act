@@ -2380,12 +2380,25 @@ function viewAuth(){
     +'</div>'+siteFooter()+'</div>';
 }
 var a11yMark="";
+var focusRestore=null;
 function settleFocus(){
   prepA11y();
   if(FLAGS.A11Y_V2===false || !state) return;
   var s=state.screen;
   var mark=s+"|"+(state.session?state.session.i+"|"+!!state.session.answered:"")+"|"+(state.test?state.test.phase+"|"+state.test.qi:"");
-  if(mark===a11yMark) return;
+  if(mark===a11yMark){
+    if(focusRestore){
+      var nodes=app.querySelectorAll("[data-act]");
+      for(var i=0;i<nodes.length;i++){
+        var el=nodes[i];
+        if(el.getAttribute("data-act")!==focusRestore.act) continue;
+        if((el.getAttribute("data-arg")||"")!==(focusRestore.arg||"")) continue;
+        try{ el.focus(); }catch(e){}
+        return;
+      }
+    }
+    return;
+  }
   a11yMark=mark;
   var target=null;
   if(s==="session" && state.session && !state.session.answered) target=document.getElementById("gridin")||app.querySelector(".stem");
@@ -2421,6 +2434,11 @@ function render(){
   else if(s==="test") html=viewTest();
   else if(s==="testresults") html=viewTestResults();
   else html=chrome(viewHome(),"home");
+  focusRestore=null;
+  var active=document.activeElement;
+  if(active && active!==document.body && app.contains(active) && active.getAttribute && active.getAttribute("data-act")){
+    focusRestore={act:active.getAttribute("data-act"), arg:active.getAttribute("data-arg")};
+  }
   app.innerHTML=html;
   // post-render
   if(s==="home"){ var _cf=climbFrac(); animateClimb(prevFrac===null?_cf:prevFrac,_cf); prevFrac=_cf; }

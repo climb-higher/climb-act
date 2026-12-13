@@ -132,3 +132,19 @@ const create = authLink("signup");
 key(auth.app, create, " ");
 if (!htmlOf(auth.app).includes("Create an account on this copy.")) fail("Space on the account link did not open sign-up");
 console.log("behavior: Enter and Space activate the account links");
+
+function focusedControl(document) {
+  const el = document.activeElement;
+  if (!el || !el.getAttribute) return "";
+  return el.getAttribute("data-act") + ":" + (el.getAttribute("data-arg") || "");
+}
+const timed = bootApp();
+click(timed.app, "startFullTest");
+click(timed.app, "beginTest");
+click(timed.app, "testPick", "B");
+if (focusedControl(timed.document) !== "testPick:B") fail("choosing an answer left focus on " + focusedControl(timed.document));
+const lab = bootApp();
+click(lab.app, "go", "generate");
+click(lab.app, "genSec", "reading");
+if (focusedControl(lab.document) !== "genSec:reading") fail("the quiz lab section pill left focus on " + focusedControl(lab.document));
+console.log("behavior: focus stays on the control that was just used");
