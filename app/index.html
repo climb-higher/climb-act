@@ -607,12 +607,13 @@ function greet(p){
 }
 function guestOpenOnHome(){
   if(!isGuest() || !state) return;
-  var stay={session:1,test:1,summary:1,testresults:1,device:1};
+  var stay={session:1,test:1,summary:1,testresults:1};
+  if(FLAGS.GUEST_DEVICE!==false) stay.device=1;
   if(!stay[state.screen]) state.screen="home";
 }
 function deviceGate(){
   if(FLAGS.GUEST_DEVICE===false || !isGuest() || !state) return;
-  try{ if(sessionStorage.getItem("climb_act_device_ok")==="1") return; }catch(e){ return; }
+  try{ if(sessionStorage.getItem("climb_act_device_ok")==="1") return; }catch(e){}
   var name=state.profile && state.profile.name;
   var named=!!(name && name!=="Climber");
   var used=!!(state.stats && state.stats.totalQ>0);
@@ -1978,7 +1979,7 @@ function viewTestResults(){
 
 /* ---------- Lessons: learn -> quiz -> mastery ---------- */
 function lessonFor(skill){
-  var overlay = (FLAGS.LESSONS_V2!==false && window.CLIMB_V2 && CLIMB_V2.lessons) ? CLIMB_V2.lessons[skill] : null;
+  var overlay = (FLAGS.CONTENT_V2!==false && FLAGS.LESSONS_V2!==false && window.CLIMB_V2 && CLIMB_V2.lessons) ? CLIMB_V2.lessons[skill] : null;
   if(overlay && overlay.blocks) return overlay;
   for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].skill===skill) return LESSONS[i]; }
   return null;
@@ -2080,7 +2081,7 @@ function viewLesson(){   // combined module page: lesson + practice entry
 
 /* ================= ACTIONS ================= */
 var ACTIONS={
-  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="reports" && FLAGS.ITEM_REPORT===false) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
   newStudent:function(){
     if(!confirm("Start over on this device? Progress saved here will be cleared.")) return;
     lsDel("climb_act_reports");
@@ -2265,6 +2266,7 @@ var ACTIONS={
     toast("📝","Report saved","It stays on this device. Export it from Question reports.");
   },
   exportReports:function(){
+    if(FLAGS.ITEM_REPORT===false) return;
     var payload={
       exported:new Date().toISOString(),
       reports:loadReports(),
@@ -2423,6 +2425,7 @@ function render(){
   else if(s==="friends") html=FLAGS.FRIENDS?chrome(viewFriends(),"friends"):chrome(viewHome(),"home");
   else if(s==="tutor") html=chrome(viewTutor(),"tutor");
   else if(s==="profile") html=chrome(viewProfile(),"profile");
+  else if(s==="reports" && FLAGS.ITEM_REPORT===false){ state.screen="home"; html=chrome(viewHome(),"home"); }
   else if(s==="reports") html=chrome(viewReports(),"profile");
   else if(s==="editprofile") html=chrome(viewEditProfile(),"profile");
   else if(s==="accounts") html=chrome(viewAccounts(),"profile");

@@ -170,7 +170,7 @@ function rebuild(host, html) {
   }
 }
 
-function boot(seed) {
+function boot(seed, options) {
   for (const k of Object.keys(store)) delete store[k];
   for (const k of Object.keys(sessionStore)) delete sessionStore[k];
   if (seed) Object.assign(store, seed);
@@ -244,6 +244,9 @@ function boot(seed) {
   for (const file of ["app/flags.js", "app/version.js", "app/data.js", "app/starter-data.js", "app/content-v2.js", "app/bank.js", "app/generators.js", "app/variety.js", "app/config.js"]) {
     vm.runInContext(fs.readFileSync(path.join(root, file), "utf8"), sandbox, { filename: file });
   }
+  options = options || {};
+  if (options.flags) Object.assign(sandbox.CLIMB_FLAGS, options.flags);
+  if (options.sessionThrows) sandbox.sessionStorage.getItem = () => { throw new Error("blocked"); };
   const html = fs.readFileSync(path.join(root, "app/index.html"), "utf8");
   const scripts = [...html.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)];
   vm.runInContext(scripts[scripts.length - 1][1], sandbox, { filename: "app/index.html" });
@@ -268,6 +271,6 @@ export function htmlOf(app) {
   return app.innerHTML;
 }
 
-export function bootApp(seed) {
-  return boot(seed);
+export function bootApp(seed, options) {
+  return boot(seed, options);
 }
