@@ -263,10 +263,10 @@ export const readingItems = [
     choices: [
       "dull, as if the afternoon itself did not matter to Adele.",
       "coming from the porch lamp that comes on as she walks back.",
-      "level with the ice, the way a sheet of paper is level.",
+      "as bright as midday, so the seam's color looks washed out.",
       "even and low, which is why she can still see the seam."
     ],
-    exp: "Adele can see the seam only because the light is still flat, and she closes the book when the porch lamp comes on. The word describes the remaining daylight, even and low, not a mood, not the lamp, and not the ice lying level." }),
+    exp: "Adele can see the seam only because the light is still flat, and she closes the book when the porch lamp comes on. The word describes the remaining daylight, even and low, not a mood, not the porch lamp, and not a bright midday light." }),
   mc({ passageId: lit, id: lit + "-q5", order: 5, skill: "purpose-pov", rc: "CAS", correct: "C",
     stem: "The detail that Adele's bus fare stays in her coat pocket mainly serves to",
     choices: [
