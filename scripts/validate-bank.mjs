@@ -175,6 +175,33 @@ for (const q of v2) {
   }
 }
 
+function sentenceAfterChoice(text, anchor, choice) {
+  const token = "[[" + anchor + "|";
+  if (!String(text).includes(token)) return null;
+  return String(text).replace(/\[\[(\d+)\|([\s\S]*?)\]\]/g, (match, n, inner) => {
+    if (String(n) === String(anchor)) return choice === "NO CHANGE" ? inner : choice;
+    return inner;
+  }).replace(/\[\d+\]/g, "").replace(/\[Q\d+\]/g, "").replace(/\s+/g, " ").trim();
+}
+const collidingPunctuation = /,\s*,|;\s*,|,\s*;|;\s*;/;
+for (const q of prepared.questions) {
+  if (q.sec !== "english") continue;
+  const passage = q.passageId ? prepared.passages[q.passageId] : null;
+  const text = (passage && passage.text) || q.passage || "";
+  const printed = new Map();
+  for (const opt of q.options || []) {
+    const sentence = q.anchor == null ? null : sentenceAfterChoice(text, q.anchor, opt.t);
+    const shown = sentence == null ? String(opt.t || "").replace(/\s+/g, " ").trim() : sentence;
+    const key = shown.toLowerCase();
+    if (!key) continue;
+    if (printed.has(key)) err(q.id + " choices " + printed.get(key) + " and " + opt.k + " print the same sentence");
+    else printed.set(key, opt.k);
+    if (sentence != null && collidingPunctuation.test(sentence)) {
+      err(q.id + " choice " + opt.k + " leaves doubled or colliding punctuation");
+    }
+  }
+}
+
 if (errors.length) {
   console.error(errors.slice(0, 40).join("\n"));
   console.error(errors.length + " bank problem(s)");
