@@ -2318,7 +2318,8 @@ app.addEventListener("keydown",function(e){
   if(e.key!=="Enter" && e.key!==" ") return;
   var t=e.target.closest("[data-act]"); if(!t || !app.contains(t)) return;
   var tag=t.tagName;
-  if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT") return;
+  if(tag==="BUTTON"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT") return;
+  if(tag==="A" && t.getAttribute("href")) return;
   if(e.key===" ") e.preventDefault();
   if(e.key==="Enter" && e.target!==t) return;
   e.preventDefault();

@@ -1,7 +1,7 @@
 /**
  * Behavior tests for the December 13 fixes. Each one drives the app.
  */
-import { bootApp, click, htmlOf } from "./dom-harness.mjs";
+import { bootApp, click, htmlOf, key } from "./dom-harness.mjs";
 import { loadBank } from "./load-bank.mjs";
 
 function fail(msg) {
@@ -117,3 +117,18 @@ click(restarted.app, "quickClimb");
 const againStem = flat(restarted.app.querySelector(".stem").textContent);
 if (againStem.includes(flat(first[0].stem).slice(0, 48))) fail("a restarted quick climb repeated the same first question");
 console.log("behavior: a quick climb mixes sections and changes after a restart");
+
+const auth = bootApp();
+click(auth.app, "go", "profile");
+click(auth.app, "signOut");
+function authLink(arg) {
+  return auth.app.querySelectorAll("[data-act=\"authMode\"]").find((node) => node.getAttribute("data-arg") === arg);
+}
+const signIn = authLink("signin");
+if (!signIn) fail("the signed-out screen had no account link");
+key(auth.app, signIn, "Enter");
+if (!htmlOf(auth.app).includes("Welcome back.")) fail("Enter on the account link did not open sign-in");
+const create = authLink("signup");
+key(auth.app, create, " ");
+if (!htmlOf(auth.app).includes("Create an account on this copy.")) fail("Space on the account link did not open sign-up");
+console.log("behavior: Enter and Space activate the account links");
