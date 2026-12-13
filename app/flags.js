@@ -18,5 +18,7 @@ window.CLIMB_FLAGS = window.CLIMB_FLAGS || {
   // Report a question and export that list from this device.
   ITEM_REPORT: true,
   // Remember which passage units and stem patterns a skill has used.
-  BREADTH_TRACK: true
+  BREADTH_TRACK: true,
+  // A short climb draws several skills and skips a near-duplicate stem.
+  QUICK_MIX: true
 };

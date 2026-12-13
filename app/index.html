@@ -409,6 +409,7 @@
 <script src="starter-data.js"></script>
 <script src="bank.js"></script>
 <script src="generators.js"></script>
+<script src="variety.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1070,6 +1071,7 @@ function startSession(opts){
   pool=pool.filter(function(q){ return itemAllowed(q,"practice"); });
   pool=shuffle(pool);
   var size=Math.min(opts.size||5, pool.length);
+  if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY) pool=CLIMB_VARIETY.order(pool, size);
   var queue=pool.slice(0,size).map(function(q){return q.id;});
   state.session={mode:opts.mode,skill:opts.skill||null,sec:opts.sec||null,queue:queue,i:0,
     answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:!!opts.timed,start:Date.now()};
@@ -2092,6 +2094,14 @@ var ACTIONS={
   signOut:function(){ if(!confirm("Log out of Climb ACT? Your progress will remain securely saved."))return;
     if(cloudReady() && !isGuest()) supabaseClient.auth.signOut(); clearSession(); authMode="guest"; state=defaultState(); render(); },
   quickClimb:function(){
+    if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY){
+      var ids=CLIMB_VARIETY.quickIds(Q, SKILLS, state.mastery, 5);
+      if(ids && ids.length){
+        state.session={mode:"quick",skill:null,sec:null,queue:ids,i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+        state.screen="session"; save(); render(); recordUsage("start");
+        return;
+      }
+    }
     var k=weakestSkill()||"lin-eq";
     startSession({mode:"skill",skill:k,size:5});
   },
