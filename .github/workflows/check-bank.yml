@@ -29,4 +29,5 @@ jobs:
           node scripts/test-sw.mjs
           node scripts/test-copy.mjs
           node scripts/test-mathfmt.mjs
+          node scripts/test-render.mjs
           node scripts/check-content-version.mjs

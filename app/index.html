@@ -217,6 +217,10 @@
   .passage{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--accent);
     padding:13px 14px;border-radius:12px;color:#d6dcff;line-height:1.55;font-size:15px}
   .stem{font-size:18px;font-weight:600;line-height:1.4;color:#fff}
+  table.data{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px}
+  table.data th,table.data td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.data th{color:var(--sun1)}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   /* math notation (rendered by mathfmt) */
   sup,sub{font-size:.74em;line-height:0}
   .fr{display:inline-flex;flex-direction:column;vertical-align:-0.45em;text-align:center;margin:0 .14em}
@@ -693,9 +697,43 @@ function mathfmt(t){
   t=t.replace(/\u0002M(\d+)\u0002/g, function(_, i){ return kept[+i]; });
   return t;
 }
+function renderPipeTable(block){
+  var lines=String(block||"").split(/\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+  if(lines.length<2) return "";
+  function isSep(line){ return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line); }
+  function cells(line){
+    var s=line.replace(/^\|/,"").replace(/\|$/,"");
+    return s.split("|").map(function(c){ return c.trim(); });
+  }
+  var header=null, start=0;
+  if(!isSep(lines[1]) && !lines.some(isSep)) return "";
+  if(isSep(lines[1])){ header=cells(lines[0]); start=2; }
+  var body=[];
+  for(var i=start;i<lines.length;i++){
+    if(isSep(lines[i])) continue;
+    if(lines[i].indexOf("|")<0) return "";
+    body.push(cells(lines[i]));
+  }
+  if(!body.length) return "";
+  var cols=(header||body[0]).length;
+  if(!cols || body.some(function(r){ return r.length!==cols; }) || (header && header.length!==cols)) return "";
+  function cell(tag, text){ return "<"+tag+">"+mathfmt(esc(text))+"</"+tag+">"; }
+  var html='<table class="data">';
+  if(header){
+    html+="<caption class=\"sr-only\">"+esc(header.join(", "))+"</caption><thead><tr>"+header.map(function(c){ return cell("th", c); }).join("")+"</tr></thead>";
+  }
+  html+="<tbody>"+body.map(function(r){ return "<tr>"+r.map(function(c){ return cell("td", c); }).join("")+"</tr>"; }).join("")+"</tbody></table>";
+  return html;
+}
 function nl(s, activeAnchor){
   s=String(s==null?"":s);
-  var imgs=[], unders=[];
+  var imgs=[], unders=[], tables=[];
+  s=s.replace(/(^|\n)((?:[ \t]*\|[^\n]*\|[ \t]*(?:\n|$)){2,})/g, function(full, lead, block){
+    var table=renderPipeTable(block);
+    if(!table) return full;
+    tables.push(table);
+    return lead+"\u0001TBL"+(tables.length-1)+"\u0001\n";
+  });
   s=s.replace(/\[Image:\s*([^\]|]+?)(?:\s*\|\s*([^\]]+))?\]/g, function(_, src, alt){
     var a=(alt&&String(alt).trim())||"Figure accompanying this question";
     imgs.push('<img src="'+esc(String(src).trim())+'" alt="'+esc(a)+'" style="max-width:100%;border-radius:10px;margin:8px 0">');
@@ -709,6 +747,7 @@ function nl(s, activeAnchor){
   var html=mathfmt(esc(s)).replace(/\n/g,"<br>");
   html=html.replace(/\u0001IMG(\d+)\u0001/g, function(_, i){ return imgs[+i]; });
   html=html.replace(/\u0001U(\d+)\u0001/g, function(_, i){ return unders[+i]; });
+  html=html.replace(/\u0001TBL(\d+)\u0001/g, function(_, i){ return tables[+i]; });
   return html;
 }
 function passageParts(q){
