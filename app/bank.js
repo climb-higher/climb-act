@@ -69,7 +69,7 @@
     license_url: "https://nces.ed.gov/nationsreportcard/about/copyright.aspx",
     retrieved: "2026-12-10",
     use: "verbatim-excerpt",
-    changes: "Released NAEP item kept with its published stimulus. Three math items whose figures are missing are quarantined.",
+    changes: "Released NAEP item kept with its published stimulus. Four math items whose figures are missing are quarantined.",
     attribution: "U.S. Department of Education, Institute of Education Sciences, National Center for Education Statistics, National Assessment of Educational Progress (NAEP).",
     item_author: "National Center for Education Statistics",
     item_license: "Public domain (NAEP released item, unless a stimulus says otherwise)",
