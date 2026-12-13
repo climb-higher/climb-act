@@ -1,0 +1,23 @@
+# Changelog
+
+Content v2, branch `cursor/content-v2-2026-12-13-7ffb`. Base is `d1c71e967dfc32a1f6aec52eb4cd3c85b07535ec` (PR #1). The tag `pre-content-v2-2026-12-13` points at that commit. Rollback is `docs/content-v2/ROLLBACK.md`.
+
+The documentation commit and the service-worker version bump are the last commits on the branch. The pull request lists every SHA, including those two.
+
+| Commit | What changed | Audit item |
+| --- | --- | --- |
+| `ef7bcd6` | The NAEP note says four held-out items, not three. | PR #1 nit |
+| `9e386d8` | The citation check accepts any pre-1931 edition year that appears in the title and the attribution. It no longer hardcodes 1886. | PR #1 nit |
+| `65af64c` | A practice conversion is recomputed from the saved correct and presented counts. An old placeholder score is not shown. | PR #1 nit, release gate on honest scores |
+| `420cbd8` | `mathfmt` keeps a leading dollar sign on amounts such as `$56.00`. | PR #1 nit |
+| `3fe51d1` | Science items that store a markdown pipe table render as a table, with the header row as the accessible name. | PR #1 nit, recommendation 5 |
+| `755769a` | A guest can save a display name on this device. The message no longer says only that no account is signed in. | PR #1 nit, recommendation 4 |
+| `25bbaca` | A shared browser asks whose climb it is before keeping a guest's progress. A refused save or a failed sync is visible. Flag `GUEST_DEVICE`. | Recommendation 4 |
+| `7918d99` | Practice controls that are not buttons can be reached and activated from the keyboard. Focus moves to the new question or the feedback. The result is announced. Images without alt text get a short fallback. Flag `A11Y_V2`. | Recommendation 5 |
+| `7d9021b` | A student can report a question and export that list with progress. The file has no email address. A missed generated question keeps a copy so Review can open it. Each skill records passage units and stem patterns already seen. Flags `ITEM_REPORT`, `BREADTH_TRACK`. | Recommendations 8 and 10 |
+| `9f67c9a` | A quick climb takes five questions from different skills and skips a near-duplicate stem. `scripts/near-duplicates.mjs` reports the one-skill rate and fails if a new item copies another passage. Flag `QUICK_MIX`. | Recommendation 8, content variety |
+| `ff7215f` | Six Reading passage sets and four English passages, plus lessons, one short Science set, and six Math items. English can open a 50-question draft section. A mixed Reading section prefers the newer passages. Six Reading questions stay out of the scored set for an unfamiliar check. Flags `CONTENT_V2`, `PASSAGE_MIX`, `LESSONS_V2`, `HELD_OUT_CHECK`. | Recommendations 7 and 8, content goal, English release gap |
+
+Counts, provenance, the blind-solve list, Khan notes, and near-duplicate numbers are in `docs/content-v2/`.
+
+Not in this changelog because they were already true on main after PR #1: honest enabled counts, scoring every question shown, `SCALED_SCORE` off, the quarantine filter, the December 11 Reading and English starter, the Sources page, and Friends hidden (`FRIENDS` false). The study guide was already limited to timing, pacing, scoring, and a short skill list.
