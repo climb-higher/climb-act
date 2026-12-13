@@ -1129,7 +1129,7 @@ function viewFeedback(q){
     }).join("")+'</div>';
   }
   var fb=r.correct
-    ? '<div class="feedback ok pop"><h3 style="color:var(--good)">✓ '+pickPraise()+' +'+r.xp+' XP</h3><p>'+nl(q.exp)+'</p></div>'
+    ? '<div class="feedback ok pop"><h3 style="color:var(--good)">✓ '+pickPraise()+' '+(s.mode==="check"?"This check is not scored.":"+"+r.xp+" XP")+'</h3><p>'+nl(q.exp)+'</p></div>'
     : '<div class="feedback no"><h3 style="color:var(--bad)">Not quite — here\'s why</h3><p>'+nl(q.exp)+'</p></div>';
   var last=s.i>=s.queue.length-1;
   return '<div class="pad stack '+(r.correct?"":"shake")+'">'
@@ -1174,6 +1174,14 @@ function gradeAnswer(given){
   var s=state.session, q=curQ(), correct;
   if(q.type==="grid"){ var acc=q.accept||[q.correct]; correct=acc.indexOf(String(given).trim())>=0; }
   else correct=(given===q.correct);
+  if(s.mode==="check"){
+    if(correct) s.correct++;
+    s.results.push({id:q.id,correct:correct,given:given,xp:0});
+    s.answered=true; s.selected=given;
+    save(); render();
+    if(FLAGS.A11Y_V2!==false) announce((correct?"Correct. ":"Incorrect. ")+(q.exp||"")+" This check is not part of your score.");
+    return;
+  }
   var gain;
   if(correct){ s.combo++; var mult=Math.min(1+0.1*(s.combo-1),2); gain=Math.round((XP_BASE[q.diff]||15)*mult); s.correct++;
     state.mastery[q.skill]=clamp(mval(q.skill)+ (q.diff>=4?9:7), 0,100);
@@ -1236,6 +1244,11 @@ function gradeModule(mode, skill, correct, total, pool, wasMastered){
 function finishSession(){
   stopTimer();
   var s=state.session;
+  if(s.mode==="check"){
+    state.lastResult={correct:s.correct,total:s.queue.length,xp:0,check:true,skill:s.skill,sec:s.sec,secs:Math.round((Date.now()-s.start)/1000)};
+    state.session=null; state.screen="summary"; save(); render();
+    return;
+  }
   state.stats.sessions++;
   if(s.timed) state.stats.timed++;
   bumpStreak();
@@ -1269,7 +1282,17 @@ function bumpStreak(){
 
 /* ----- Summary ----- */
 function viewSummary(){
-  var r=state.lastResult, acc=Math.round(r.correct/r.total*100), L=levelFromXp(state.xp);
+  var r=state.lastResult;
+  if(r.check){
+    return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto">'
+      +'<div class="eyebrow">Unfamiliar check</div>'
+      +'<h1>'+(r.correct?"You got this one.":"Not this one.")+'</h1>'
+      +'<p>This check is not part of your score, streak, or review list. It stays out of the questions you can review.</p>'
+      +'<div class="big">'+(r.correct?"Correct":"Incorrect")+'</div>'
+      +'<button class="btn" data-act="go" data-arg="home">Back to mountain</button>'
+      +'</div>';
+  }
+  var acc=Math.round(r.correct/r.total*100), L=levelFromXp(state.xp);
   var msg = r.mastered?"Skill mastered! 🏅":acc>=80?"Strong climb! 🏔️":acc>=50?"Good progress — keep going.":"Every step counts. Review and try again.";
   var note = r.skill ? (r.mastered
       ? '<div class="card soft" style="margin-top:6px;border-color:rgba(53,208,165,.4)"><span style="color:var(--good);font-weight:700">🏅 Skill mastered — great work!</span></div>'
