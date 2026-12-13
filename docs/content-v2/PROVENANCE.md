@@ -17,12 +17,14 @@ No official ACT item or passage was used. Khan Academy was not quoted. CC BY-SA 
 | Harbor Street (paired passages) (`cact-v2-rd-pair-001`) | original | CC BY 4.0 | Original paired passages |
 | Vesper Beach (`cact-v2-rd-nsc-002`) | original | CC BY 4.0 | Original passage |
 | The Seed Library (`cact-v2-en-001`) | original | CC BY 4.0 | Original passage |
-| Night at the Planetarium (`cact-v2-en-002`) | original | CC BY 4.0 | Original passage |
+| Night at the Observatory (`cact-v2-en-002`) | original | CC BY 4.0 | Original passage |
 | The Borrowed Cello (`cact-v2-en-003`) | original | CC BY 4.0 | Original passage |
-| A Map of the Courtyard (`cact-v2-en-004`) | original | CC BY 4.0 | Original passage |
+| A Map of the Park (`cact-v2-en-004`) | original | CC BY 4.0 | Original passage |
 | Clearwater Creek (`cact-v2-sci-001`) | original | CC BY 4.0 | Original passage |
 
-USGS excerpt: retrieved 2026-12-13 from https://pubs.usgs.gov/gip/dynamic/understanding.html. Kious and Tilling, This Dynamic Earth, U.S. Geological Survey, 1996. Figure captions omitted. Kept paragraphs are verbatim. Questions on that excerpt are original.
+USGS excerpt: retrieved 2026-12-13 from https://pubs.usgs.gov/gip/dynamic/understanding.html. Kious and Tilling, This Dynamic Earth, U.S. Geological Survey, 1996. Figure captions and paragraphs that were not kept are omitted, and those breaks are marked [. . .]. No wording inside the kept paragraphs was changed. The ten questions on that excerpt use the passage record: origin `us-government-work`, use `verbatim-excerpt`, the same source URL, and retrieved `2026-12-13`. Their item license is CC BY 4.0 because the questions were written for this app. They are not marked as an original passage.
+
+Harbor Street is social science in genre and paired in format, so a four-passage Reading form can include it without dropping one of the four genres.
 
 Fictional passages say so in the headnote: The Later Bell, Vesper Beach, Clearwater Creek, and the Harbor Street counts.
 

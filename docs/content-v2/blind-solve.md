@@ -1,6 +1,6 @@
 # Human blind-solve list
 
-A human has not blind-solved these items. Each one has `review_status` `draft-needs-human-blind-solve`. A model read them while writing and fixed stems that had two defensible answers. That read is not the human sign-off.
+A human has not blind-solved these items. Each one has `review_status` `draft-needs-human-blind-solve`. A model read them while writing, and again after the independent review, and fixed stems that had two defensible answers. That read is not the human sign-off. The second read covered every item whose passage, choices, or explanation changed. The review itself is `docs/content-v2/reviews/neon-review-1.md`.
 
 | Id | Section | Status | Skill |
 | --- | --- | --- | --- |

@@ -20,4 +20,24 @@ Content v2, branch `cursor/content-v2-2026-12-13-7ffb`. Base is `d1c71e967dfc32a
 
 Counts, provenance, the blind-solve list, Khan notes, and near-duplicate numbers are in `docs/content-v2/`.
 
+Independent review fixes, still on `cursor/content-v2-2026-12-13-7ffb`. The review is `docs/content-v2/reviews/neon-review-1.md`. The finding map is `docs/content-v2/reviews/fix-log-1.md`.
+
+| Commit | What changed |
+| --- | --- |
+| `275d92e` | Rebalanced keys, corrected the passages and lessons, and gave the USGS questions the passage's public-domain record |
+| `6821dd4` | The bank check rejects a lopsided key, a lesson that repeats a live item, and a bad provenance claim |
+| `2978449` | A mixed Reading section covers all four genres and exactly one paired passage |
+| `c79947c` | A guest's saved name shows on the mountain and the dashboard |
+| `f3faa89` | An unfamiliar check is not added to the score or the review list |
+| `b7b414c` | A new student does not keep the previous student's reports |
+| `3988168` | A quick climb mixes the four sections and changes on the next start |
+| `e8aa613` | Enter and Space activate the account links |
+| `f844b48` | Focus stays on a control that redraws in place |
+| `e50674d` | The content, report, and shared-device flags match this table's "off" behavior |
+| `7a2e522` | A generated-question report keeps the skill and the stem. The same edit keeps `$56.00` as money and leaves `$2x + 3 = 11$` as an equation |
+| `30a3654` | A regression check for that dollar-sign rule |
+| `3544f2b` | Export releases the file address, and Clear reports empties the list |
+
+`420cbd8` kept a dollar sign on any `$` followed by a digit. The math-format fix in this review narrows that so `$2x + 3 = 11$` is an equation and `$56.00` stays money. `CONTENT_VERSION` is `2026.12.13.2` so a browser that cached the first December 13 shell loads this one.
+
 Not in this changelog because they were already true on main after PR #1: honest enabled counts, scoring every question shown, `SCALED_SCORE` off, the quarantine filter, the December 11 Reading and English starter, the Sources page, and Friends hidden (`FRIENDS` false). The study guide was already limited to timing, pacing, scoring, and a short skill list.

@@ -26,3 +26,5 @@ A complete passage unit is a `passageId` with at least 5 enabled questions whose
 English can now build a 50-question section from the five complete units (the December 11 passage plus four new ones). Reading's mixed full section uses four of the new units, including the paired passage. With `PASSAGE_MIX` false it uses the four December 11 units. Science has one 6-question unit and still refuses a 40-question section.
 
 The 513 review-only Reading items are the repeated template story. They were not deleted.
+
+The review fixes did not add or remove items. Enabled stays 2143. What changed is the answer key on the new passages: each 10-question passage spreads keys across A, B, C, and D, and 8 of the 36 new English underlines have NO CHANGE as the correct choice. Parking Minimums is labeled Social science, matching the other social-science passages.
