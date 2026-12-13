@@ -672,6 +672,10 @@ function mfFrac(s){ var k; while((k=s.indexOf("\\frac"))>=0){ var i=k+5; while(s
 function mfSqrt(s){ var k; while((k=s.indexOf("\\sqrt"))>=0){ var i=k+5; while(s[i]===" ")i++; var pre=""; if(s[i]==="["){ var c=s.indexOf("]",i); pre="<sup>"+s.slice(i+1,c)+"</sup>"; i=c+1; while(s[i]===" ")i++; } if(s[i]!=="{"){ s=s.slice(0,k)+pre+"√"+s.slice(i); continue; } var g=mfGrp(s,i); s=s.slice(0,k)+pre+'√<span class="rad">'+g[0]+"</span>"+s.slice(g[1]); } return s; }
 function mathfmt(t){
   if(t.indexOf("$")<0 && t.indexOf("\\")<0 && t.indexOf("^")<0 && t.indexOf("_")<0 && t.indexOf("*")<0) return t;
+  var kept=[];
+  function keep(s){ kept.push(s); return "\u0002M"+String(kept.length-1)+"\u0002"; }
+  t=t.replace(/\\\$/g, function(){ return keep("$"); });
+  t=t.replace(/\$(\d)/g, function(_, d){ return keep("$"+d); });
   t=t.replace(/\$\$?/g,"").replace(/\\\(/g,"").replace(/\\\)/g,"").replace(/\\\[/g,"").replace(/\\\]/g,"").replace(/\\displaystyle/g,"");
   t=mfCmd(t,"text"); t=mfCmd(t,"mathrm"); t=mfCmd(t,"mathbf"); t=mfCmd(t,"mathit"); t=mfCmd(t,"mathsf"); t=mfCmd(t,"operatorname"); t=mfCmd(t,"overline");
   t=mfFrac(t); t=mfSqrt(t);
@@ -686,6 +690,7 @@ function mathfmt(t){
   t=t.replace(/_\{([^{}]*)\}/g,"<sub>$1</sub>").replace(/_([A-Za-z0-9]+)/g,"<sub>$1</sub>");
   t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
   t=t.replace(/\\([A-Za-z]+)/g,"$1");
+  t=t.replace(/\u0002M(\d+)\u0002/g, function(_, i){ return kept[+i]; });
   return t;
 }
 function nl(s, activeAnchor){
