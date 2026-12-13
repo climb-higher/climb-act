@@ -89,7 +89,7 @@
   .btn.small{width:auto;padding:10px 14px;font-size:14px;border-radius:12px}
   .btn.accent{background:linear-gradient(180deg,var(--accent),#6246e0);color:#fff;box-shadow:0 8px 20px -8px rgba(124,92,255,.7)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
-  .btn:focus-visible,.opt:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .btn:focus-visible,.opt:focus-visible,input:focus-visible,.tab:focus-visible,[data-act]:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 
   .link{color:var(--accent2);cursor:pointer;font-weight:700}
 
@@ -217,6 +217,10 @@
   .passage{background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--accent);
     padding:13px 14px;border-radius:12px;color:#d6dcff;line-height:1.55;font-size:15px}
   .stem{font-size:18px;font-weight:600;line-height:1.4;color:#fff}
+  table.data{width:100%;border-collapse:collapse;margin:8px 0;font-size:13.5px}
+  table.data th,table.data td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  table.data th{color:var(--sun1)}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   /* math notation (rendered by mathfmt) */
   sup,sub{font-size:.74em;line-height:0}
   .fr{display:inline-flex;flex-direction:column;vertical-align:-0.45em;text-align:center;margin:0 .14em}
@@ -387,6 +391,7 @@
 <body>
 
 <div id="app"></div>
+<div id="climbLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <noscript>
   <main>
     <h1>Climb Higher.</h1>
@@ -402,8 +407,10 @@
 <script src="version.js"></script>
 <script src="data.js"></script>
 <script src="starter-data.js"></script>
+<script src="content-v2.js"></script>
 <script src="bank.js"></script>
 <script src="generators.js"></script>
+<script src="variety.js"></script>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -491,8 +498,12 @@ function mval(k){ var v=state.mastery[k]; return (typeof v==="number"&&!isNaN(v)
 
 /* ---------- Persistence ---------- */
 var mem={};   // in-memory fallback when localStorage is unavailable (keyed by storage key)
+var saveError="";
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return (k in mem)?mem[k]:null; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+function lsSet(k,v){
+  try{ localStorage.setItem(k,v); return true; }
+  catch(e){ mem[k]=v; saveError="This browser refused to store data. Changes last only until you close the tab."; return false; }
+}
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
 
 /* ---------- Accounts / auth ----------
@@ -563,7 +574,11 @@ function updateAccount(f){   // edit the signed-in account's contact info (valid
 
 var KEY_LEGACY="ascend_act_v1";
 function curKey(){ return SESSION.uid ? ("ascend_act_u_"+SESSION.uid) : KEY_LEGACY; }
-function save(){ lsSet(curKey(), JSON.stringify(state)); }
+function save(){
+  var ok=lsSet(curKey(), JSON.stringify(state));
+  if(ok) saveError="";
+  return ok ? {ok:true} : {ok:false, err:saveError};
+}
 function load(){
   var raw=lsGet(curKey());
   if(!raw && SESSION.uid && SESSION.uid!=="guest"){
@@ -586,10 +601,34 @@ if(CLOUD.supabaseUrl && CLOUD.supabaseAnonKey && window.supabase){
   });
 }
 function isGuest(){ return !SESSION.uid || SESSION.uid==="guest"; }
+function greet(p){
+  if(!p || !p.name || p.name==="Climber") return "Hi ACT Climber";
+  return "Hi, "+esc(p.name);
+}
 function guestOpenOnHome(){
   if(!isGuest() || !state) return;
   var stay={session:1,test:1,summary:1,testresults:1};
+  if(FLAGS.GUEST_DEVICE!==false) stay.device=1;
   if(!stay[state.screen]) state.screen="home";
+}
+function deviceGate(){
+  if(FLAGS.GUEST_DEVICE===false || !isGuest() || !state) return;
+  try{ if(sessionStorage.getItem("climb_act_device_ok")==="1") return; }catch(e){}
+  var name=state.profile && state.profile.name;
+  var named=!!(name && name!=="Climber");
+  var used=!!(state.stats && state.stats.totalQ>0);
+  if(named || used) state.screen="device";
+}
+function viewDevice(){
+  var name=(state.profile && state.profile.name) || "the last student";
+  return '<div class="pad stack center" style="min-height:90vh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
+    +'<div class="eyebrow" style="color:var(--sun1)">Shared device</div>'
+    +'<h1>Whose climb is this?</h1>'
+    +'<p class="muted">This browser already has practice for <b style="color:var(--text)">'+esc(name)+'</b>. On a shared computer, start fresh so the next student does not keep that progress.</p>'
+    +(saveError?'<div class="card" role="alert"><b>Not saved.</b><div class="tiny">'+esc(saveError)+'</div></div>':'')
+    +'<button class="btn" data-act="continueDevice">Continue as '+esc(name)+'</button>'
+    +'<button class="btn ghost" data-act="newStudentHere">I am a new student</button>'
+    +'</div>';
 }
 function cloudReady(){ return !!supabaseClient; }
 
@@ -625,12 +664,16 @@ function saveCloud(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){
     supabaseClient.from("student_progress").upsert({user_id:SESSION.uid, state:state, updated_at:new Date().toISOString()}).then(function(r){
-      if(r.error) console.warn("Progress sync failed",r.error.message);
+      if(r.error){
+        saveError="Progress could not sync. It is still saved on this device.";
+        console.warn("Progress sync failed", r.error.message);
+        if(!state.syncWarned){ state.syncWarned=true; toast("⚠️","Sync didn't finish", saveError); }
+      } else if(state) state.syncWarned=false;
     });
   },350);
 }
 var saveLocal=save;
-save=function(){ saveLocal(); saveCloud(); };
+save=function(){ var result=saveLocal(); saveCloud(); return result; };
 function loadCloudProgress(){
   if(!cloudReady() || !SESSION.uid) return Promise.resolve();
   return supabaseClient.from("student_progress").select("state").eq("user_id",SESSION.uid).maybeSingle().then(function(r){
@@ -658,8 +701,9 @@ function startGuest(){
     initMastery(state);
   }
   guestOpenOnHome();
+  deviceGate();
   applyChrome(); save(); render();
-  toast("⛰️","You're in","Progress is saved on this device only.");
+  if(state.screen!=="device") toast("⛰️","You're in","Progress is saved on this device only.");
 }
 
 /* ---------- Helpers ---------- */
@@ -672,6 +716,10 @@ function mfFrac(s){ var k; while((k=s.indexOf("\\frac"))>=0){ var i=k+5; while(s
 function mfSqrt(s){ var k; while((k=s.indexOf("\\sqrt"))>=0){ var i=k+5; while(s[i]===" ")i++; var pre=""; if(s[i]==="["){ var c=s.indexOf("]",i); pre="<sup>"+s.slice(i+1,c)+"</sup>"; i=c+1; while(s[i]===" ")i++; } if(s[i]!=="{"){ s=s.slice(0,k)+pre+"√"+s.slice(i); continue; } var g=mfGrp(s,i); s=s.slice(0,k)+pre+'√<span class="rad">'+g[0]+"</span>"+s.slice(g[1]); } return s; }
 function mathfmt(t){
   if(t.indexOf("$")<0 && t.indexOf("\\")<0 && t.indexOf("^")<0 && t.indexOf("_")<0 && t.indexOf("*")<0) return t;
+  var kept=[];
+  function keep(s){ kept.push(s); return "\u0002M"+String(kept.length-1)+"\u0002"; }
+  t=t.replace(/\\\$/g, function(){ return keep("$"); });
+  t=t.replace(/\$(?=\d[\d,]*(?:\.\d{2})?(?!\d)(?![\s]*[\\^_=+\-*\/])(?![A-Za-z]))/g, function(){ return keep("$"); });
   t=t.replace(/\$\$?/g,"").replace(/\\\(/g,"").replace(/\\\)/g,"").replace(/\\\[/g,"").replace(/\\\]/g,"").replace(/\\displaystyle/g,"");
   t=mfCmd(t,"text"); t=mfCmd(t,"mathrm"); t=mfCmd(t,"mathbf"); t=mfCmd(t,"mathit"); t=mfCmd(t,"mathsf"); t=mfCmd(t,"operatorname"); t=mfCmd(t,"overline");
   t=mfFrac(t); t=mfSqrt(t);
@@ -686,13 +734,48 @@ function mathfmt(t){
   t=t.replace(/_\{([^{}]*)\}/g,"<sub>$1</sub>").replace(/_([A-Za-z0-9]+)/g,"<sub>$1</sub>");
   t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>").replace(/\*([^*\n]+)\*/g,"<em>$1</em>");
   t=t.replace(/\\([A-Za-z]+)/g,"$1");
+  t=t.replace(/\u0002M(\d+)\u0002/g, function(_, i){ return kept[+i]; });
   return t;
+}
+function renderPipeTable(block){
+  var lines=String(block||"").split(/\n/).map(function(l){ return l.trim(); }).filter(Boolean);
+  if(lines.length<2) return "";
+  function isSep(line){ return /^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(line); }
+  function cells(line){
+    var s=line.replace(/^\|/,"").replace(/\|$/,"");
+    return s.split("|").map(function(c){ return c.trim(); });
+  }
+  var header=null, start=0;
+  if(!isSep(lines[1]) && !lines.some(isSep)) return "";
+  if(isSep(lines[1])){ header=cells(lines[0]); start=2; }
+  var body=[];
+  for(var i=start;i<lines.length;i++){
+    if(isSep(lines[i])) continue;
+    if(lines[i].indexOf("|")<0) return "";
+    body.push(cells(lines[i]));
+  }
+  if(!body.length) return "";
+  var cols=(header||body[0]).length;
+  if(!cols || body.some(function(r){ return r.length!==cols; }) || (header && header.length!==cols)) return "";
+  function cell(tag, text){ return "<"+tag+">"+mathfmt(esc(text))+"</"+tag+">"; }
+  var html='<table class="data">';
+  if(header){
+    html+="<caption class=\"sr-only\">"+esc(header.join(", "))+"</caption><thead><tr>"+header.map(function(c){ return cell("th", c); }).join("")+"</tr></thead>";
+  }
+  html+="<tbody>"+body.map(function(r){ return "<tr>"+r.map(function(c){ return cell("td", c); }).join("")+"</tr>"; }).join("")+"</tbody></table>";
+  return html;
 }
 function nl(s, activeAnchor){
   s=String(s==null?"":s);
-  var imgs=[], unders=[];
+  var imgs=[], unders=[], tables=[];
+  s=s.replace(/(^|\n)((?:[ \t]*\|[^\n]*\|[ \t]*(?:\n|$)){2,})/g, function(full, lead, block){
+    var table=renderPipeTable(block);
+    if(!table) return full;
+    tables.push(table);
+    return lead+"\u0001TBL"+(tables.length-1)+"\u0001\n";
+  });
   s=s.replace(/\[Image:\s*([^\]|]+?)(?:\s*\|\s*([^\]]+))?\]/g, function(_, src, alt){
-    var a=(alt&&String(alt).trim())||"Figure accompanying this question";
+    var a=(alt&&String(alt).trim())||"Figure for this question. Any values written in the question are in the text.";
     imgs.push('<img src="'+esc(String(src).trim())+'" alt="'+esc(a)+'" style="max-width:100%;border-radius:10px;margin:8px 0">');
     return "\u0001IMG"+(imgs.length-1)+"\u0001";
   });
@@ -704,6 +787,7 @@ function nl(s, activeAnchor){
   var html=mathfmt(esc(s)).replace(/\n/g,"<br>");
   html=html.replace(/\u0001IMG(\d+)\u0001/g, function(_, i){ return imgs[+i]; });
   html=html.replace(/\u0001U(\d+)\u0001/g, function(_, i){ return unders[+i]; });
+  html=html.replace(/\u0001TBL(\d+)\u0001/g, function(_, i){ return tables[+i]; });
   return html;
 }
 function passageParts(q){
@@ -761,6 +845,7 @@ function siteFooter(){
       +'<a href="terms.html">Terms</a>'
       +'<a href="pledge.html">Students never pay</a>'
       +'<a href="credits.html">Sources</a>'
+      +'<a href="whats-new.html">What\'s new</a>'
     +'</div>'
     +'<p class="legal-open">Unofficial items from Enhanced ACT-Style OER Question Bank v1.0.0 (CC BY 4.0; some NAEP public domain). Not official ACT items.</p>'
     +'</footer>';
@@ -773,7 +858,10 @@ function resourcesCard(afterTest){
     +'<p class="tiny muted" style="margin-top:8px">FAFSA typically opens October 1.</p>'
     +'</div>';
 }
-function chrome(body, tab){ return siteHeader(tab)+'<div class="container">'+body+'</div>'+siteFooter(); }
+function chrome(body, tab){
+  var warn=saveError?'<div class="card" role="alert" style="margin:12px 16px 0"><b>Not saved.</b><div class="tiny">'+esc(saveError)+'</div></div>':'';
+  return siteHeader(tab)+'<div class="container">'+warn+body+'</div>'+siteFooter();
+}
 function siteHeader(tab){
   var L=levelFromXp(state.xp);
   var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Study guide"],["profile","Dashboard"]];
@@ -932,7 +1020,7 @@ function viewHome(){
   var xpInto=state.xp-xpForLevel(L), xpSpan=xpForLevel(L+1)-xpForLevel(L);
   var goalPct=clamp(Math.round(state.todayCount/p.dailyGoal*100),0,100);
   return '<div class="pad stack">'
-    +'<div class="between"><div><div class="eyebrow">Your climb</div><h2>'+(isGuest()||!p.name||p.name==="Climber"?"Hi ACT Climber":("Hi, "+esc(p.name)))+' 👋</h2><div class="muted" style="margin-top:4px">ACT Bolder.</div></div>'
+    +'<div class="between"><div><div class="eyebrow">Your climb</div><h2>'+greet(p)+' 👋</h2><div class="muted" style="margin-top:4px">ACT Bolder.</div></div>'
       +'<div class="ring" data-v="'+goalPct+'%" style="--p:'+goalPct+'" title="Today\'s goal"></div></div>'
     +'<div class="mtn-wrap">'+mountainSVG()
       +'<div class="goal-badge"><div class="tiny muted">Goal: '+p.targetScore+'</div><div class="tiny" style="font-weight:700;color:var(--sun1)">you set this</div></div>'
@@ -990,6 +1078,7 @@ function startSession(opts){
   pool=pool.filter(function(q){ return itemAllowed(q,"practice"); });
   pool=shuffle(pool);
   var size=Math.min(opts.size||5, pool.length);
+  if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY) pool=CLIMB_VARIETY.order(pool, size);
   var queue=pool.slice(0,size).map(function(q){return q.id;});
   state.session={mode:opts.mode,skill:opts.skill||null,sec:opts.sec||null,queue:queue,i:0,
     answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:!!opts.timed,start:Date.now()};
@@ -1041,7 +1130,7 @@ function viewFeedback(q){
     }).join("")+'</div>';
   }
   var fb=r.correct
-    ? '<div class="feedback ok pop"><h3 style="color:var(--good)">✓ '+pickPraise()+' +'+r.xp+' XP</h3><p>'+nl(q.exp)+'</p></div>'
+    ? '<div class="feedback ok pop"><h3 style="color:var(--good)">✓ '+pickPraise()+' '+(s.mode==="check"?"This check is not scored.":"+"+r.xp+" XP")+'</h3><p>'+nl(q.exp)+'</p></div>'
     : '<div class="feedback no"><h3 style="color:var(--bad)">Not quite — here\'s why</h3><p>'+nl(q.exp)+'</p></div>';
   var last=s.i>=s.queue.length-1;
   return '<div class="pad stack '+(r.correct?"":"shake")+'">'
@@ -1049,22 +1138,72 @@ function viewFeedback(q){
     +'<div class="stem">'+nl(q.stem)+'</div>'
     +opts+fb
     +'<button class="btn" data-act="nextQ">'+(last?"See summary →":"Continue →")+'</button>'
+    +(FLAGS.ITEM_REPORT===false?'':'<button class="btn ghost small" data-act="reportItem" data-arg="'+esc(q.id)+'">Report this question</button>')
+    +'</div>';
+}
+function snapQ(q){
+  return {id:q.id, sec:q.sec, skill:q.skill, type:q.type||"mc", stem:q.stem, passage:q.passage||"", options:q.options||[], correct:q.correct, exp:q.exp||"", diff:q.diff||3, gen:true};
+}
+function noteSeen(q){
+  if(FLAGS.BREADTH_TRACK===false || !q || !q.skill || q.gen) return;
+  state.seen=state.seen||{};
+  var b=state.seen[q.skill]||(state.seen[q.skill]={passages:{}, structures:{}});
+  if(q.passageId) b.passages[q.passageId]=1;
+  else if(q.passage && String(q.passage).length>80) b.passages["p"+hashStr(q.passage)]=1;
+  var words=String(q.stem||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean).slice(0,6).join(" ");
+  if(words) b.structures[(q.rc||q.skill)+" "+words]=1;
+}
+function loadReports(){
+  try{ var a=JSON.parse(lsGet("climb_act_reports")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function viewReports(){
+  var list=loadReports();
+  var rows=list.length?list.slice().reverse().map(function(r){
+    var skillName=r.skill && SKILLS[r.skill] ? SKILLS[r.skill].name : "";
+    return '<div class="card stack"><div class="tiny muted">'+esc(r.at||"")+' · '+esc(r.id||"")+(skillName?' · '+esc(skillName):'')+'</div>'+(r.stem?'<p class="tiny">'+esc(r.stem)+'</p>':'')+'<p>'+esc(r.note||"")+'</p></div>';
+  }).join(""):'<div class="card"><p class="muted">No reports yet. Use Report this question after a drill item that looks wrong.</p></div>';
+  return '<div class="pad stack"><span class="link" data-act="go" data-arg="profile">← Dashboard</span>'
+    +'<h2>Question reports</h2>'
+    +'<p class="muted tiny">A report stays on this device. Export the file and send it to the person who maintains the question bank. A correction ships in an update, and the app asks returning students to reload so the cached copy is replaced.</p>'
+    +rows
+    +'<button class="btn" data-act="exportReports">Export reports and progress</button>'
+    +(list.length?'<button class="btn ghost" data-act="clearReports">Clear reports</button>':'')
     +'</div>';
 }
 var PRAISE=["Nailed it!","Clean climb!","Sharp!","Onward and up!","Solid foothold!","Nice pace!"];
 function pickPraise(){ return PRAISE[Math.floor(Math.random()*PRAISE.length)]; }
 
+function rememberItem(q){
+  if(!q || !q.id) return;
+  state.seenQ=state.seenQ||{};
+  state.seenQ[q.id]=1;
+}
 function gradeAnswer(given){
   var s=state.session, q=curQ(), correct;
+  rememberItem(q);
   if(q.type==="grid"){ var acc=q.accept||[q.correct]; correct=acc.indexOf(String(given).trim())>=0; }
   else correct=(given===q.correct);
+  if(s.mode==="check"){
+    if(correct) s.correct++;
+    s.results.push({id:q.id,correct:correct,given:given,xp:0});
+    s.answered=true; s.selected=given;
+    save(); render();
+    if(FLAGS.A11Y_V2!==false) announce((correct?"Correct. ":"Incorrect. ")+(q.exp||"")+" This check is not part of your score.");
+    return;
+  }
   var gain;
   if(correct){ s.combo++; var mult=Math.min(1+0.1*(s.combo-1),2); gain=Math.round((XP_BASE[q.diff]||15)*mult); s.correct++;
     state.mastery[q.skill]=clamp(mval(q.skill)+ (q.diff>=4?9:7), 0,100);
   } else { s.combo=0; gain=2;
     state.mastery[q.skill]=clamp(mval(q.skill)-5,0,100);
-    if(!q.gen && !state.missed.some(function(m){return m.id===q.id;})) state.missed.unshift({id:q.id,when:Date.now()});
+    if(!state.missed.some(function(m){return m.id===q.id;})){
+      var row={id:q.id,when:Date.now()};
+      if(q.gen) row.snap=snapQ(q);
+      state.missed.unshift(row);
+      if(state.missed.length>40) state.missed.length=40;
+    }
   }
+  noteSeen(q);
   s.xp+=gain; grantXP(gain);
   s.results.push({id:q.id,correct:correct,given:given,xp:gain});
   // stats
@@ -1077,7 +1216,26 @@ function gradeAnswer(given){
   checkAchievements();
   if(correct) xpBurst(gain);
   save(); render();
+  if(FLAGS.A11Y_V2!==false) announce((correct?"Correct. ":"Incorrect. ")+(q.exp||""));
   recordUsage("answer");
+}
+function announce(text){
+  var live=document.getElementById("climbLive");
+  if(!live) return;
+  var msg=String(text||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,280);
+  live.textContent="";
+  setTimeout(function(){ live.textContent=msg; }, 40);
+}
+function prepA11y(){
+  if(FLAGS.A11Y_V2===false) return;
+  var nodes=app.querySelectorAll("[data-act]");
+  for(var i=0;i<nodes.length;i++){
+    var el=nodes[i], tag=el.tagName;
+    if(tag==="BUTTON"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||tag==="SUMMARY"||tag==="LABEL") continue;
+    if(tag==="A" && el.getAttribute("href")) continue;
+    if(!el.hasAttribute("tabindex")) el.setAttribute("tabindex","0");
+    if(!el.getAttribute("role")) el.setAttribute("role","button");
+  }
 }
 function xpBurst(n){ if(state.settings.reducedMotion)return; var b=document.createElement("div"); b.className="burst"; b.textContent="+"+n; document.getElementById("app").appendChild(b); setTimeout(function(){ if(b.parentNode)b.parentNode.removeChild(b); },1000); }
 
@@ -1095,6 +1253,11 @@ function gradeModule(mode, skill, correct, total, pool, wasMastered){
 function finishSession(){
   stopTimer();
   var s=state.session;
+  if(s.mode==="check"){
+    state.lastResult={correct:s.correct,total:s.queue.length,xp:0,check:true,skill:s.skill,sec:s.sec,secs:Math.round((Date.now()-s.start)/1000)};
+    state.session=null; state.screen="summary"; save(); render();
+    return;
+  }
   state.stats.sessions++;
   if(s.timed) state.stats.timed++;
   bumpStreak();
@@ -1128,7 +1291,17 @@ function bumpStreak(){
 
 /* ----- Summary ----- */
 function viewSummary(){
-  var r=state.lastResult, acc=Math.round(r.correct/r.total*100), L=levelFromXp(state.xp);
+  var r=state.lastResult;
+  if(r.check){
+    return '<div class="pad stack center" style="min-height:88vh;max-width:600px;margin:0 auto">'
+      +'<div class="eyebrow">Unfamiliar check</div>'
+      +'<h1>'+(r.correct?"You got this one.":"Not this one.")+'</h1>'
+      +'<p>This check is not part of your score, streak, or review list. It stays out of the questions you can review.</p>'
+      +'<div class="big">'+(r.correct?"Correct":"Incorrect")+'</div>'
+      +'<button class="btn" data-act="go" data-arg="home">Back to mountain</button>'
+      +'</div>';
+  }
+  var acc=Math.round(r.correct/r.total*100), L=levelFromXp(state.xp);
   var msg = r.mastered?"Skill mastered! 🏅":acc>=80?"Strong climb! 🏔️":acc>=50?"Good progress — keep going.":"Every step counts. Review and try again.";
   var note = r.skill ? (r.mastered
       ? '<div class="card soft" style="margin-top:6px;border-color:rgba(53,208,165,.4)"><span style="color:var(--good);font-weight:700">🏅 Skill mastered — great work!</span></div>'
@@ -1215,8 +1388,8 @@ function viewReview(){
   var out='<div class="pad stack"><div class="between"><h2>📓 Review</h2><span class="muted tiny">'+state.missed.length+' to review</span></div>'
     +'<p class="muted tiny">Questions you missed, with the correct answer and why. Master them to clear them.</p>';
   state.missed.forEach(function(m){
-    var q=findQ(m.id);
-    if(!q || !itemAllowed(q,"review")){
+    var q=findQ(m.id) || m.snap;
+    if(!q || (m.snap ? false : !itemAllowed(q,"review"))){
       out+='<div class="card stack"><p class="muted tiny">A saved item was removed from practice.</p>'
         +'<button class="btn ghost small" data-act="clearMiss" data-arg="'+esc(m.id)+'">Dismiss</button></div>';
       return;
@@ -1224,7 +1397,7 @@ function viewReview(){
     var ansTxt = q.type==="grid" ? q.correct : (q.options.find(function(o){return o.k===q.correct;})||{}).t;
     var reviewNote = q.status==="review-only" ? '<div class="tiny muted">Review only. This story is not used in new drills or timing practice.</div>' : '';
     out+='<div class="card stack">'
-      +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+SKILLS[q.skill].name+'</div>'
+      +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+esc((SKILLS[q.skill]&&SKILLS[q.skill].name)||q.skill||"Question")+'</div>'
       +reviewNote
       +passageHtml(q)
       +'<div style="font-weight:600">'+nl(q.stem)+'</div>'
@@ -1405,7 +1578,7 @@ function viewProfile(){
   var out='<div class="pad stack">'
     +'<div class="card soft"><div class="row">'
       +'<div class="pavatar" style="background:'+avatarBg()+'">'+p.climber+'</div>'
-      +'<div class="grow"><b style="font-size:18px">'+(isGuest()||!p.name||p.name==="Climber"?"Hi ACT Climber":("Hi, "+esc(p.name)))+'</b>'+(isGuest()?"":' <span class="muted">@'+esc(p.username||"you")+'</span>')
+      +'<div class="grow"><b style="font-size:18px">'+greet(p)+'</b>'+(isGuest()?"":' <span class="muted">@'+esc(p.username||"you")+'</span>')
       +'<div class="muted tiny">Level '+L+' · '+esc(levelTitle(L))+' · '+state.xp+' XP</div></div>'
       +'<button class="btn ghost small" data-act="openEditProfile">Edit</button></div></div>'
     +'<div class="card"><div class="eyebrow">Your info</div>'
@@ -1436,6 +1609,7 @@ function viewProfile(){
     +'<button class="btn ghost small" data-act="signOut">Log out'+(curAcct()?' · @'+esc(curAcct().username):'')+'</button>'
     +'<button class="btn ghost small" data-act="resetAll">Reset all progress</button>'
     +'<button class="btn ghost small" data-act="newStudent">New student on this device</button>'
+    +(FLAGS.ITEM_REPORT===false?'':'<button class="btn ghost small" data-act="go" data-arg="reports">Question reports</button>')
     +(cloudReady()
       ? '<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
       : '<div class="badge-note">Progress is saved on this device only.</div>')
@@ -1627,6 +1801,7 @@ function testNext(){
   t.answers.push({id:q.id,given:given,correct:correct,sec:q.sec});
   applyTestScoring(q,correct);
   if(!correct && !state.missed.some(function(m){return m.id===q.id;})) state.missed.unshift({id:q.id,when:Date.now()});
+  noteSeen(q);
   t.selected=null; t.qi++;
   recordUsage("answer");
   if(t.qi<t.queue.length){ save(); render(); return; }
@@ -1757,8 +1932,15 @@ function viewTest(){
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
 }
 function scaledScoreNote(flagOn, sec){
-  if(!flagOn || !sec || sec.score==null) return "";
-  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+sec.score+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
+  if(!flagOn || !sec) return "";
+  // Recompute from the counts this result actually stored. A legacy save always
+  // has score, including the placeholder 1 on a section that was not taken
+  // (correct 0, total 0). Trusting that stored score would print a 1, or an
+  // old number that does not match the percent on the screen.
+  var shown = sec.presented!=null ? sec.presented : sec.total;
+  if(typeof shown!=="number" || !(shown>0) || typeof sec.correct!=="number") return "";
+  var n = actSectionScore(sec.correct, shown);
+  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+n+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
 }
 function viewTestResults(){
   var r=state.lastTest;
@@ -1798,7 +1980,12 @@ function viewTestResults(){
 }
 
 /* ---------- Lessons: learn -> quiz -> mastery ---------- */
-function lessonFor(skill){ for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].skill===skill) return LESSONS[i]; } return null; }
+function lessonFor(skill){
+  var overlay = (FLAGS.CONTENT_V2!==false && FLAGS.LESSONS_V2!==false && window.CLIMB_V2 && CLIMB_V2.lessons) ? CLIMB_V2.lessons[skill] : null;
+  if(overlay && overlay.blocks) return overlay;
+  for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].skill===skill) return LESSONS[i]; }
+  return null;
+}
 function moduleSkills(sec,dom){ return Object.keys(SKILLS).filter(function(k){ return SKILLS[k].sec===sec && SKILLS[k].dom===dom && lessonFor(k); }); }
 function viewLearn(){
   var totalMods=Object.keys(SKILLS).filter(function(x){return lessonFor(x);}).length, mc=masteredCount(), mPct=totalMods?Math.round(mc/totalMods*100):0;
@@ -1861,14 +2048,18 @@ function viewLesson(){   // combined module page: lesson + practice entry
   var k=state.navSkill, sk=SKILLS[k], L=lessonFor(k);
   if(!sk||!L) return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span><div class="card center"><p class="muted">Module not found.</p></div></div>';
   var cnt=(QBY[k]||[]).length, glow=(sk.sec==="math"?"rgba(92,200,255,.16)":"rgba(255,107,160,.16)"), mastered=!!(state.mastered&&state.mastered[k]);
+  var heldN=(FLAGS.HELD_OUT_CHECK!==false && BANK.questions) ? BANK.questions.filter(function(q){ return q.skill===k && q.status==="held-out"; }).length : 0;
+  var seen=state.seen&&state.seen[k];
+  var seenLine=seen?'<div class="tiny muted" style="margin-top:6px">In this skill you have seen '+Object.keys(seen.passages||{}).length+' passage unit'+(Object.keys(seen.passages||{}).length===1?'':'s')+' and '+Object.keys(seen.structures||{}).length+' question structure'+(Object.keys(seen.structures||{}).length===1?'':'s')+'.</div>':'';
   var body=L.blocks.map(function(b){
     var h=b.h?'<div class="dom-label" style="color:var(--sun1);margin-top:12px">'+esc(b.h)+'</div>':'';
     if(b.list) return h+'<ul class="lesson-ul">'+b.list.map(function(x){return '<li>'+nl(x)+'</li>';}).join("")+'</ul>';
+    if(b.details) return h+'<details><summary>'+esc(b.summary||"Hint")+'</summary><p>'+nl(b.p)+'</p></details>';
     return h+'<p>'+nl(b.p)+'</p>';
   }).join("");
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span>'
     +'<div class="row" style="gap:13px;align-items:center"><div class="mico" style="width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex-shrink:0;background:'+glow+'">'+sk.ico+'</div>'
-      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div></div></div>'
+      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div>'+seenLine+'</div></div>'
     +'<div class="card soft">'+(mastered
         ? '<div class="between"><span style="color:var(--good);font-weight:700">🏅 Mastered</span><span class="muted tiny">Bar filled to 100% in Progress</span></div>'
         : (cnt<10
@@ -1883,21 +2074,43 @@ function viewLesson(){   // combined module page: lesson + practice entry
         : (cnt<10
           ? 'This drill has '+qCount(cnt)+'. A skill needs 10 questions before it can be marked mastered. You\'ll see the answer and a full explanation after each question.'
           : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.'))+'</p>'
-    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button></div>'
+    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button>'
+    +'<button class="btn ghost" data-act="practiceTimed" data-arg="'+k+'">Same drill with a clock</button>'
+    +(heldN?'<button class="btn ghost" data-act="startHeld" data-arg="'+k+'">Unfamiliar check</button>':'')
+    +'</div>'
     +'</div>';
 }
 
 /* ================= ACTIONS ================= */
 var ACTIONS={
-  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
+  go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="reports" && FLAGS.ITEM_REPORT===false) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
   newStudent:function(){
     if(!confirm("Start over on this device? Progress saved here will be cleared.")) return;
+    lsDel("climb_act_reports");
     state=defaultState();
     state.screen="home";
     state.profile.name="Climber";
     state.profile.username="guest";
     initMastery(state);
-    save(); render();
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    var wrote=save(); render();
+    if(wrote && wrote.err) toast("⚠️","Couldn't clear the saved climb", wrote.err);
+  },
+  continueDevice:function(){
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    state.screen="home"; save(); render();
+  },
+  newStudentHere:function(){
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    lsDel("climb_act_reports");
+    state=defaultState();
+    state.screen="home";
+    state.profile.name="Climber";
+    state.profile.username="guest";
+    initMastery(state);
+    var wrote=save(); render();
+    if(wrote && wrote.err) toast("⚠️","Couldn't clear the saved climb", wrote.err);
+    else toast("⛰️","Fresh climb","The previous progress on this device was cleared.");
   },
   authMode:function(m){ authMode=m; authErr=""; authVals={}; render(); },
   startGuest:function(){ startGuest(); },
@@ -1929,7 +2142,24 @@ var ACTIONS={
     supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}).then(function(r){ if(r.error){ authErr=r.error.message; render(); } }); },
   signOut:function(){ if(!confirm("Log out of Climb ACT? Your progress will remain securely saved."))return;
     if(cloudReady() && !isGuest()) supabaseClient.auth.signOut(); clearSession(); authMode="guest"; state=defaultState(); render(); },
+  startHeld:function(k){
+    if(FLAGS.HELD_OUT_CHECK===false){ toast("","Checks are off",""); return; }
+    var pool=(BANK.questions||[]).filter(function(q){ return q.status==="held-out" && itemAllowed(q,"check") && (!k || q.skill===k); });
+    if(!pool.length){ toast("","No unfamiliar question for this skill yet",""); return; }
+    var q=pool[Math.floor(Math.random()*pool.length)];
+    state.session={mode:"check",skill:k||q.skill,sec:q.sec,queue:[q.id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+    state.screen="session"; save(); render();
+  },
   quickClimb:function(){
+    if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY){
+      var ids=CLIMB_VARIETY.quickIds(Q, SKILLS, state.mastery, 5, state.seenQ||{}, state.quickN||0);
+      state.quickN=(state.quickN||0)+1;
+      if(ids && ids.length){
+        state.session={mode:"quick",skill:null,sec:null,queue:ids,i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+        state.screen="session"; save(); render(); recordUsage("start");
+        return;
+      }
+    }
     var k=weakestSkill()||"lin-eq";
     startSession({mode:"skill",skill:k,size:5});
   },
@@ -1959,14 +2189,34 @@ var ACTIONS={
   cancelEdit:function(){ state.edit=null; state.screen="profile"; render(); },
   saveProfile:function(){ captureEditForm(); var e=state.edit||{};
     e.name=(e.name||"").trim();
-    var uname=(e.username||"").trim()||state.profile.username;
+    var uname=(e.username||"").trim()||state.profile.username||"guest";
+    if(!/^[A-Za-z0-9_.]{2,20}$/.test(uname)){
+      toast("⚠️","Couldn't save","Username can use letters, numbers, . and _ (2–20 characters).");
+      render(); return;
+    }
+    e.username=uname;
+    // A guest has no account row. Saving the name here is the whole profile.
+    if(isGuest() || !curAcct()){
+      delete e.email; delete e.phone;
+      state.profile=Object.assign({}, state.profile, e);
+      state.edit=null; state.screen="profile";
+      var wrote=save();
+      render();
+      if(wrote && wrote.err) toast("⚠️","Saved for this tab only", wrote.err);
+      else toast("✅","Profile saved","Saved on this device. No account is signed in, so this name stays in this browser.");
+      return;
+    }
     var r=updateAccount({username:uname, name:e.name, email:e.email, phone:e.phone});
     if(r.err){ toast("⚠️","Couldn't save",r.err); render(); return; }   // stay on the edit screen
     e.username=r.username; delete e.email; delete e.phone;              // contact lives on the account, not the game profile
-    state.profile=Object.assign(state.profile,e); state.edit=null; state.screen="profile"; save(); render();
-    toast("✅","Profile saved","Your changes are in."); },
+    state.profile=Object.assign(state.profile,e); state.edit=null; state.screen="profile";
+    var wroteAcct=save();
+    render();
+    if(wroteAcct && wroteAcct.err) toast("⚠️","Saved for this tab only", wroteAcct.err);
+    else toast("✅","Profile saved","Your changes are in."); },
   openLesson:function(sk){ state.navSkill=sk; state.screen="lesson"; save(); render(); },
   practiceModule:function(sk){ startSession({mode:"module",skill:sk,size:Math.min(10,(QBY[sk]||[]).length)||1}); },
+  practiceTimed:function(sk){ startSession({mode:"module",skill:sk,size:Math.min(10,(QBY[sk]||[]).length)||1,timed:true}); },
   genSec:function(sec){ state.genSetup.sec=sec; var l=genSkillsFor(sec); if(l.indexOf(state.genSetup.skill)<0)state.genSetup.skill=l[0]||""; save(); render(); },
   genSkill:function(sk){ state.genSetup.skill=sk; save(); render(); },
   genCount:function(n){ state.genSetup.count=parseInt(n,10)||10; save(); render(); },
@@ -1992,7 +2242,56 @@ var ACTIONS={
   quitSession:function(){ stopTimer(); state.session=null; state.screen="home"; save(); render(); },
   askTutorQ:function(){ var q=curQ(); state.tutor.push({who:"me",text:"Explain this question"});
     state.tutor.push({who:"bot",text:"On this <b>"+esc(SKILLS[q.skill].name)+"</b> item: "+nl(q.exp)}); state.screen="tutor"; save(); render(); },
-  retryOne:function(id){ var q=findQ(id); if(!itemAllowed(q,"retry")) return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
+  retryOne:function(id){
+    var saved=(state.missed||[]).filter(function(m){ return m.id===id && m.snap; })[0];
+    var q=findQ(id) || (saved && saved.snap);
+    if(!q) return;
+    if(!saved && !itemAllowed(q,"retry")) return;
+    var genMap=null;
+    if(saved && saved.snap){ genMap={}; genMap[id]=saved.snap; }
+    state.session={mode:"retry",queue:[id],genMap:genMap,i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+    state.screen="session"; save(); render(); recordUsage("start");
+  },
+  reportItem:function(id){
+    if(FLAGS.ITEM_REPORT===false) return;
+    var live=curQ();
+    var q=findQ(id) || (live && live.id===id ? live : null);
+    var note=window.prompt("What looks wrong with this question? A typo, a missing figure, or two defensible answers all help.");
+    if(note==null) return;
+    note=String(note).trim().slice(0,500);
+    if(!note){ toast("📝","Report not saved","Add a short note so someone can find the problem."); return; }
+    var list=loadReports();
+    var stem=q&&q.stem ? String(q.stem).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,120) : "";
+    list.push({id:id, note:note, at:new Date().toISOString(), skill:q&&q.skill, stem:stem, snap:q&&q.gen?snapQ(q):null});
+    if(!lsSet("climb_act_reports", JSON.stringify(list))){
+      toast("⚠️","Couldn't save the report", saveError||"This browser refused to store it.");
+      return;
+    }
+    toast("📝","Report saved","It stays on this device. Export it from Question reports.");
+  },
+  clearReports:function(){
+    if(FLAGS.ITEM_REPORT===false) return;
+    if(!confirm("Clear every question report saved on this device?")) return;
+    lsDel("climb_act_reports");
+    render();
+  },
+  exportReports:function(){
+    if(FLAGS.ITEM_REPORT===false) return;
+    var payload={
+      exported:new Date().toISOString(),
+      reports:loadReports(),
+      mastery:state.mastery||{},
+      seen:state.seen||{},
+      missed:(state.missed||[]).map(function(m){ return {id:m.id, when:m.when, generated:!!m.snap}; })
+    };
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="climb-act-reports.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} }, 1000);
+    toast("📄","Export started","The file does not include an email address.");
+  },
   clearMiss:function(id){ state.missed=state.missed.filter(function(m){return m.id!==id;}); save(); render(); },
   addFriend:function(){ var u=(val("friendInput")||"").trim().replace(/^@/,""); if(!u)return;
     if(u.toLowerCase()===(state.profile.username||"").toLowerCase()){ toast("🙂","That's you!","Add a friend's username."); return; }
@@ -2010,7 +2309,7 @@ var ACTIONS={
   delMsg:function(i){ i=parseInt(i,10); var t=state.tutor; if(isNaN(i)||!t[i]||t[i].who!=="me")return;
     var n=(t[i+1]&&t[i+1].who==="bot")?2:1; t.splice(i,n); save(); render(); },   // removes your message and Sherpa's reply to it
   clearTutor:function(){ if(!confirm("Clear the whole conversation with Sherpa?"))return; state.tutor=[defaultState().tutor[0]]; save(); render(); },
-  resetAll:function(){ if(confirm("Reset all progress and start over?")){ state=defaultState(); save(); render(); } }
+  resetAll:function(){ if(confirm("Reset all progress and start over?")){ lsDel("climb_act_reports"); state=defaultState(); save(); render(); } }
 };
 function val(id){ var el=document.getElementById(id); return el?el.value:null; }
 function slug(s){ return (s||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,14); }
@@ -2024,9 +2323,21 @@ app.addEventListener("click",function(e){
   if(fn){ e.preventDefault(); fn(t.dataset.arg, t.dataset.arg2, t); }
 });
 app.addEventListener("keydown",function(e){
-  if(e.key!=="Enter")return;
-  var t=e.target.closest("[data-enter]"); if(!t)return;
-  e.preventDefault(); var fn=ACTIONS[t.dataset.enter]; if(fn)fn();
+  if(e.key==="Enter"){
+    var enter=e.target.closest("[data-enter]");
+    if(enter){ e.preventDefault(); var go=ACTIONS[enter.dataset.enter]; if(go) go(); return; }
+  }
+  if(FLAGS.A11Y_V2===false) return;
+  if(e.key!=="Enter" && e.key!==" ") return;
+  var t=e.target.closest("[data-act]"); if(!t || !app.contains(t)) return;
+  var tag=t.tagName;
+  if(tag==="BUTTON"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT") return;
+  if(tag==="A" && t.getAttribute("href")) return;
+  if(e.key===" ") e.preventDefault();
+  if(e.key==="Enter" && e.target!==t) return;
+  e.preventDefault();
+  var fn=ACTIONS[t.dataset.act];
+  if(fn) fn(t.dataset.arg, t.dataset.arg2, t);
 });
 app.addEventListener("input",function(e){
   var t=e.target; if(t.dataset&&t.dataset.live){ var out=document.getElementById(t.dataset.live); if(out)out.textContent=t.value; }
@@ -2081,10 +2392,54 @@ function viewAuth(){
     +'<p class="auth-note">'+(cloudReady()?"Accounts sync progress across devices. We never store your password in this app.":"Progress is saved on this device only. Sign-in is not set up on this copy.")+'</p>'
     +'</div>'+siteFooter()+'</div>';
 }
+var a11yMark="";
+var focusRestore=null;
+function settleFocus(){
+  prepA11y();
+  if(FLAGS.A11Y_V2===false || !state) return;
+  var s=state.screen;
+  var mark=s+"|"+(state.session?state.session.i+"|"+!!state.session.answered:"")+"|"+(state.test?state.test.phase+"|"+state.test.qi:"");
+  if(mark===a11yMark){
+    if(focusRestore){
+      var nodes=app.querySelectorAll("[data-act]");
+      for(var i=0;i<nodes.length;i++){
+        var el=nodes[i];
+        if(el.getAttribute("data-act")!==focusRestore.act) continue;
+        if((el.getAttribute("data-arg")||"")!==(focusRestore.arg||"")) continue;
+        try{ el.focus(); }catch(e){}
+        return;
+      }
+    }
+    return;
+  }
+  a11yMark=mark;
+  var target=null;
+  if(s==="session" && state.session && !state.session.answered) target=document.getElementById("gridin")||app.querySelector(".stem");
+  else if(s==="session" && state.session && state.session.answered) target=app.querySelector(".feedback");
+  else if(s==="test" && state.test && state.test.phase==="question") target=document.getElementById("tgrid")||app.querySelector(".stem");
+  else if(s==="tutor") target=document.getElementById("tutorInput");
+  else target=app.querySelector("h1, h2");
+  if(target){
+    if(target.tabIndex<0) target.setAttribute("tabindex","-1");
+    try{ target.focus(); }catch(e){}
+  }
+}
 function render(){
-  if(!SESSION.uid){ app.innerHTML=viewAuth(); return; }
+  if(!SESSION.uid){
+    app.innerHTML=viewAuth();
+    prepA11y();
+    if(FLAGS.A11Y_V2!==false){
+      var authTarget=document.getElementById("au_id")||document.getElementById("au_user")||app.querySelector("h1");
+      if(authTarget){
+        if(authTarget.tabIndex<0) authTarget.setAttribute("tabindex","-1");
+        try{ authTarget.focus(); }catch(e){}
+      }
+    }
+    return;
+  }
   var s=state.screen, html;
-  if(s==="onboarding") html=viewOnboarding();
+  if(s==="device") html=viewDevice();
+  else if(s==="onboarding") html=viewOnboarding();
   else if(s==="home") html=chrome(viewHome(),"home");
   else if(s==="session") html=viewSession();
   else if(s==="summary") html=viewSummary();
@@ -2092,6 +2447,8 @@ function render(){
   else if(s==="friends") html=FLAGS.FRIENDS?chrome(viewFriends(),"friends"):chrome(viewHome(),"home");
   else if(s==="tutor") html=chrome(viewTutor(),"tutor");
   else if(s==="profile") html=chrome(viewProfile(),"profile");
+  else if(s==="reports" && FLAGS.ITEM_REPORT===false){ state.screen="home"; html=chrome(viewHome(),"home"); }
+  else if(s==="reports") html=chrome(viewReports(),"profile");
   else if(s==="editprofile") html=chrome(viewEditProfile(),"profile");
   else if(s==="accounts") html=chrome(viewAccounts(),"profile");
   else if(s==="friendprofile") html=FLAGS.FRIENDS?chrome(viewFriendProfile(),"friends"):chrome(viewHome(),"home");
@@ -2102,6 +2459,11 @@ function render(){
   else if(s==="test") html=viewTest();
   else if(s==="testresults") html=viewTestResults();
   else html=chrome(viewHome(),"home");
+  focusRestore=null;
+  var active=document.activeElement;
+  if(active && active!==document.body && app.contains(active) && active.getAttribute && active.getAttribute("data-act")){
+    focusRestore={act:active.getAttribute("data-act"), arg:active.getAttribute("data-arg")};
+  }
   app.innerHTML=html;
   // post-render
   if(s==="home"){ var _cf=climbFrac(); animateClimb(prevFrac===null?_cf:prevFrac,_cf); prevFrac=_cf; }
@@ -2109,6 +2471,7 @@ function render(){
   if(s==="session" && state.session && state.session.timed && !state.session.answered) startTimer();
   if(s==="session" && !state.session.answered){ var g=document.getElementById("gridin"); if(g)g.focus(); }
   if(s==="test" && state.test && state.test.phase==="question"){ startTestTimer(); var tg=document.getElementById("tgrid"); if(tg)tg.focus(); }
+  settleFocus();
 }
 
 /* ---------- PWA: install prompt + service worker ---------- */
@@ -2148,6 +2511,7 @@ function bootUser(){
     if(!state.friendsSeedCleared){ state.friends=(state.friends||[]).filter(function(f){ return ["summit_sam","ava_climbs","maxpeak"].indexOf(f.u)<0; }); state.friendsSeedCleared=true; }
     guestOpenOnHome(); }
   else { state=defaultState(); state.screen="home"; var acct=curAcct(); if(acct){ if(acct.username)state.profile.username=acct.username; if(acct.name)state.profile.name=acct.name; } initMastery(state); }
+  deviceGate();
   applyChrome(); render();
 }
 if(cloudReady()){

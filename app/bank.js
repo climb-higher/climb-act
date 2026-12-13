@@ -69,7 +69,7 @@
     license_url: "https://nces.ed.gov/nationsreportcard/about/copyright.aspx",
     retrieved: "2026-12-10",
     use: "verbatim-excerpt",
-    changes: "Released NAEP item kept with its published stimulus. Three math items whose figures are missing are quarantined.",
+    changes: "Released NAEP item kept with its published stimulus. Four math items whose figures are missing are quarantined.",
     attribution: "U.S. Department of Education, Institute of Education Sciences, National Center for Education Statistics, National Assessment of Educational Progress (NAEP).",
     item_author: "National Center for Education Statistics",
     item_license: "Public domain (NAEP released item, unless a stimulus says otherwise)",
@@ -156,6 +156,7 @@
       if (/^(?:read-form|eng-form|sci-form)-/.test(q.id || "")) return "quarantined";
       if (q.sec === "reading" && TEMPLATE_STORY.test(q.passage || "")) return "review-only";
     }
+    if (q.status === "held-out") return "held-out";
     if (q.status === "draft" || q.status === "quarantined" || q.status === "review-only" || q.status === "enabled") return q.status;
     return "enabled";
   }
@@ -172,35 +173,45 @@
     starter = starter || { passages: [], items: [] };
     flags = flags || {};
     var passages = {};
-    (starter.passages || []).forEach(function (p) {
-      var copy = Object.assign({}, p);
-      copy.prov = Object.assign({}, p.prov || {});
-      if (!copy.prov.attribution) copy.prov.attribution = "Climb ACT original passage, CC BY 4.0.";
-      if (!copy.prov.source_title) copy.prov.source_title = "Original passage";
-      if (!copy.prov.changes) copy.prov.changes = "n/a";
-      passages[copy.id] = copy;
-    });
+    function takePassages(list) {
+      (list || []).forEach(function (p) {
+        var copy = Object.assign({}, p);
+        copy.prov = Object.assign({}, p.prov || {});
+        if (!copy.prov.attribution) copy.prov.attribution = "Climb ACT original passage, CC BY 4.0.";
+        if (!copy.prov.source_title) copy.prov.source_title = "Original passage";
+        if (!copy.prov.changes) copy.prov.changes = "n/a";
+        passages[copy.id] = copy;
+      });
+    }
+    takePassages(starter.passages);
+    var extra = (!flags || flags.CONTENT_V2 !== false) ? (root.CLIMB_V2 || { passages: [], items: [] }) : { passages: [], items: [] };
+    takePassages(extra.passages);
     var questions = (data.questions || []).map(function (q) { return Object.assign({}, q); });
     var seen = {};
     questions.forEach(function (q) { seen[q.id] = 1; });
-    (starter.items || []).forEach(function (q) {
-      if (seen[q.id]) return;
-      var copy = Object.assign({}, q);
-      if (!copy.status) copy.status = "enabled";
-      questions.push(copy);
-      seen[copy.id] = 1;
-    });
+    function takeItems(list) {
+      (list || []).forEach(function (q) {
+        if (seen[q.id]) return;
+        var copy = Object.assign({}, q);
+        if (!copy.status) copy.status = "enabled";
+        questions.push(copy);
+        seen[copy.id] = 1;
+      });
+    }
+    takeItems(starter.items);
+    takeItems(extra.items);
     questions.forEach(function (q) {
       enrichProv(q, q.passageId ? passages[q.passageId] : null);
       q.status = classify(q, flags);
     });
     var byId = {}, bySkill = {}, enabled = [], reviewable = [];
-    var counts = { enabled: 0, quarantined: 0, reviewOnly: 0, draft: 0, total: questions.length };
+    var counts = { enabled: 0, quarantined: 0, reviewOnly: 0, draft: 0, heldOut: 0, total: questions.length };
     questions.forEach(function (q) {
       byId[q.id] = q;
       if (q.status === "quarantined") counts.quarantined++;
       else if (q.status === "review-only") { counts.reviewOnly++; reviewable.push(q); }
       else if (q.status === "draft") counts.draft++;
+      else if (q.status === "held-out") counts.heldOut++;
       else if (q.status === "enabled") {
         counts.enabled++;
         enabled.push(q);
@@ -224,6 +235,7 @@
     var st = q.status || "enabled";
     if (st === "quarantined" || st === "draft") return false;
     if (st === "review-only") return route === "review" || route === "retry";
+    if (st === "held-out") return route === "check";
     return st === "enabled";
   }
 
@@ -309,6 +321,52 @@
     return dp[target] || null;
   }
 
+  function actGenre(p) {
+    var g = String((p && p.genre) || "");
+    if (/literary/i.test(g)) return "Literary narrative";
+    if (/humanit/i.test(g)) return "Humanities";
+    if (/natural/i.test(g)) return "Natural science";
+    if (/social/i.test(g)) return "Social science";
+    return g || "other";
+  }
+
+  // A four-passage Reading form should cover the four ACT genres and, when
+  // one is available, exactly one paired passage. Newer units win ties.
+  function diverseSubset(units, target, passages, seed) {
+    if (!units || !units.length || units.length > 18) return null;
+    var standard = { "Literary narrative": 1, "Social science": 1, "Humanities": 1, "Natural science": 1 };
+    var best = -1, pool = [];
+    function rec(start, remain, acc) {
+      if (acc.length > 8) return;
+      if (remain === 0) {
+        var covered = {}, paired = 0, fresh = 0, i, name, std = 0;
+        for (i = 0; i < acc.length; i++) {
+          var p = passages[acc[i].id] || {};
+          covered[actGenre(p)] = 1;
+          if (p.format === "paired") paired++;
+          if (String(acc[i].id).indexOf("cact-v2-") === 0) fresh++;
+        }
+        for (name in standard) if (covered[name]) std++;
+        var pairScore = paired === 1 ? 50 : (paired === 0 ? 0 : -40);
+        var score = std * 100 + pairScore + fresh;
+        var copy = acc.slice();
+        if (score > best) { best = score; pool = [copy]; }
+        else if (score === best) pool.push(copy);
+        return;
+      }
+      for (var n = start; n < units.length; n++) {
+        if (units[n].size > remain) continue;
+        acc.push(units[n]);
+        rec(n + 1, remain - units[n].size, acc);
+        acc.pop();
+      }
+    }
+    rec(0, target, []);
+    if (!pool.length) return null;
+    var rand = rng(seed || 1);
+    return pool[Math.floor(rand() * pool.length)];
+  }
+
   function buildSectionForm(sectionId, items, passages, skills, opts) {
     opts = opts || {};
     var def = null;
@@ -341,7 +399,11 @@
       return { ok: true, ids: picked.map(function (q) { return q.id; }), units: [], reason: "" };
     }
     var units = passageUnits(pool, passages || {}, def.units.minUnit || 5).filter(function (u) { return u.complete; });
-    var chosen = subsetExact(units, def.present);
+    var mix = !opts.flags ? (root.CLIMB_FLAGS || {}) : opts.flags;
+    var chosen = (mix.PASSAGE_MIX !== false && mix.CONTENT_V2 !== false)
+      ? diverseSubset(units, def.present, passages || {}, opts.seed || 1)
+      : null;
+    if (!chosen) chosen = subsetExact(units, def.present);
     if (!chosen) {
       return {
         ok: false,
