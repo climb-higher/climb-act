@@ -84,7 +84,7 @@ export const englishPassages = [
     formSlot: 5,
     headnote: "Original passage about a parks crew. An underline is the part a question asks about. [Q10] marks the sentence that question asks about.",
     prov: originalProv({ inspiration: "Original parks-crew scene. No source passage was used." }),
-    text: `[1] [[1|A map of some kind got made that day.]] [2] The map, [[2|finished on Friday,]] showed the main gate in yellow, the garden in green, and the bike racks in blue. [3] Paths ran from the picnic tables to the gate, the garden, and the bike racks. [4] [[3|The north arrow, which was red.]] [5] It showed which way to stand so the painted marks matched the real paths.
+    text: `[1] [[1|A map of some kind got made that day.]] [2] The [[2|map, finished on Friday,]] showed the main gate in yellow, the garden in green, and the bike racks in blue. [3] Paths ran from the picnic tables to the gate, the garden, and the bike racks. [4] [[3|The north arrow, which was red.]] [5] It showed which way to stand so the painted marks matched the real paths.
 
 [6] The labels on the map [[4|were]] painted in white. [7] Last Friday the crew [[5|paints]] the last path. [8] [[6|The reason the map helped was because]] the gate was marked in yellow. [9] The yellow marks were easy to see from the picnic tables. [10] [[7|On the other hand,]] visitors used them to find the gate. [11] [[8|The painted paths were wide the visitors could walk side by side.]]
 
@@ -277,8 +277,8 @@ export const englishItems = [
     exp: "The later sentences describe the colored marks, the paths, and visitors using those marks to find the gate. The opening should state that purpose. 'A map of some kind got made' does not say why. Stored paint and the lunch hour do not govern the paragraph." }),
   mc({ passageId: p4, id: p4 + "-q2", order: 2, anchor: 2, skill: "punctuation", rc: "CSE", correct: "A",
     stem: "Which choice provides the most effective punctuation for the phrase about Friday?",
-    choices: ["NO CHANGE", "finished on Friday", "finished on Friday;", ", finished on Friday"],
-    exp: "'Finished on Friday' is extra information about the map, and the commas already around it set that phrase off. Dropping the commas, or replacing one with a semicolon, attaches the phrase incorrectly. A comma only at the start leaves the phrase unclosed." }),
+    choices: ["NO CHANGE", "map finished on Friday", "map, finished on Friday;", "map, finished on Friday"],
+    exp: "'Finished on Friday' adds information about the map, and commas on both sides set the phrase off. 'map finished on Friday' drops both commas and runs the phrase into the verb. 'map, finished on Friday;' swaps the closing comma for a semicolon and splits the sentence. 'map, finished on Friday' opens the phrase and never closes it." }),
   mc({ passageId: p4, id: p4 + "-q3", order: 3, anchor: 3, skill: "sentence-structure", rc: "CSE", correct: "B",
     stem: "Which choice makes a complete sentence about the north arrow?",
     choices: ["NO CHANGE", "The north arrow was red.", "The north arrow, which was red,", "Being the north arrow red."],
