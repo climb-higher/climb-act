@@ -167,9 +167,10 @@ function rebuild(host, html) {
   }
 }
 
-function boot() {
+function boot(seed) {
   for (const k of Object.keys(store)) delete store[k];
   for (const k of Object.keys(sessionStore)) delete sessionStore[k];
+  if (seed) Object.assign(store, seed);
   timers.length = 0;
   current.byId = {};
   const body = makeEl("body", {});
@@ -262,6 +263,6 @@ export function htmlOf(app) {
   return app.innerHTML;
 }
 
-export function bootApp() {
-  return boot();
+export function bootApp(seed) {
+  return boot(seed);
 }

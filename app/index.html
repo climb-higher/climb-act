@@ -2077,6 +2077,7 @@ var ACTIONS={
   go:function(scr){ if(scr==="friends" && !FLAGS.FRIENDS) scr="home"; if(scr==="home")initMastery(state); state.screen=scr; save(); render(); },
   newStudent:function(){
     if(!confirm("Start over on this device? Progress saved here will be cleared.")) return;
+    lsDel("climb_act_reports");
     state=defaultState();
     state.screen="home";
     state.profile.name="Climber";
@@ -2092,6 +2093,7 @@ var ACTIONS={
   },
   newStudentHere:function(){
     try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    lsDel("climb_act_reports");
     state=defaultState();
     state.screen="home";
     state.profile.name="Climber";
@@ -2287,7 +2289,7 @@ var ACTIONS={
   delMsg:function(i){ i=parseInt(i,10); var t=state.tutor; if(isNaN(i)||!t[i]||t[i].who!=="me")return;
     var n=(t[i+1]&&t[i+1].who==="bot")?2:1; t.splice(i,n); save(); render(); },   // removes your message and Sherpa's reply to it
   clearTutor:function(){ if(!confirm("Clear the whole conversation with Sherpa?"))return; state.tutor=[defaultState().tutor[0]]; save(); render(); },
-  resetAll:function(){ if(confirm("Reset all progress and start over?")){ state=defaultState(); save(); render(); } }
+  resetAll:function(){ if(confirm("Reset all progress and start over?")){ lsDel("climb_act_reports"); state=defaultState(); save(); render(); } }
 };
 function val(id){ var el=document.getElementById(id); return el?el.value:null; }
 function slug(s){ return (s||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,14); }

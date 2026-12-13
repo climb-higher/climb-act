@@ -46,3 +46,33 @@ if (htmlOf(check.app).includes("Review missed")) fail("a missed check was added 
 click(check.app, "go", "profile");
 if (!htmlOf(check.app).includes("Questions</div><div class=\"big\">0</div>")) fail("the check changed the question count");
 console.log("behavior: an unfamiliar check stays out of the score and the review list");
+
+const prior = JSON.stringify([{ id: "old-item", note: "prior student wrote this", at: "then" }]);
+const named = bootApp();
+click(named.app, "go", "profile");
+click(named.app, "openEditProfile");
+named.document.getElementById("e_name").value = "Maya";
+click(named.app, "saveProfile");
+const saved = { ...named.store, climb_act_reports: prior };
+const device = bootApp(saved);
+if (!htmlOf(device.app).includes("Whose climb is this?")) fail("a named guest did not see the shared-device screen");
+click(device.app, "newStudentHere");
+click(device.app, "go", "profile");
+click(device.app, "go", "reports");
+const cleared = htmlOf(device.app);
+if (!cleared.includes("No reports yet")) fail("a new student still saw the previous report");
+if (cleared.includes("prior student wrote this")) fail("the previous student's note was still on screen");
+
+const again = bootApp();
+again.store.climb_act_reports = prior;
+click(again.app, "go", "profile");
+click(again.app, "newStudent");
+click(again.app, "go", "profile");
+click(again.app, "go", "reports");
+if (htmlOf(again.app).includes("prior student wrote this")) fail("New student on this device left the old report in place");
+const reset = bootApp();
+reset.store.climb_act_reports = prior;
+click(reset.app, "go", "profile");
+click(reset.app, "resetAll");
+if (reset.store.climb_act_reports) fail("Reset all progress left the old report in place");
+console.log("behavior: a new student does not inherit the previous report");
