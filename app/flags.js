@@ -12,5 +12,7 @@ window.CLIMB_FLAGS = window.CLIMB_FLAGS || {
   // Previous, flag, and the review grid are not built. Leave this off.
   TEST_NAV: false,
   // Ask before a shared browser keeps the last guest's climb.
-  GUEST_DEVICE: true
+  GUEST_DEVICE: true,
+  // Keyboard access, focus, and spoken feedback.
+  A11Y_V2: true
 };

@@ -89,7 +89,7 @@
   .btn.small{width:auto;padding:10px 14px;font-size:14px;border-radius:12px}
   .btn.accent{background:linear-gradient(180deg,var(--accent),#6246e0);color:#fff;box-shadow:0 8px 20px -8px rgba(124,92,255,.7)}
   .btn:disabled{opacity:.5;cursor:not-allowed}
-  .btn:focus-visible,.opt:focus-visible,input:focus-visible,.tab:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+  .btn:focus-visible,.opt:focus-visible,input:focus-visible,.tab:focus-visible,[data-act]:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
 
   .link{color:var(--accent2);cursor:pointer;font-weight:700}
 
@@ -391,6 +391,7 @@
 <body>
 
 <div id="app"></div>
+<div id="climbLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <noscript>
   <main>
     <h1>Climb Higher.</h1>
@@ -767,7 +768,7 @@ function nl(s, activeAnchor){
     return lead+"\u0001TBL"+(tables.length-1)+"\u0001\n";
   });
   s=s.replace(/\[Image:\s*([^\]|]+?)(?:\s*\|\s*([^\]]+))?\]/g, function(_, src, alt){
-    var a=(alt&&String(alt).trim())||"Figure accompanying this question";
+    var a=(alt&&String(alt).trim())||"Figure for this question. Any values written in the question are in the text.";
     imgs.push('<img src="'+esc(String(src).trim())+'" alt="'+esc(a)+'" style="max-width:100%;border-radius:10px;margin:8px 0">');
     return "\u0001IMG"+(imgs.length-1)+"\u0001";
   });
@@ -1156,7 +1157,26 @@ function gradeAnswer(given){
   checkAchievements();
   if(correct) xpBurst(gain);
   save(); render();
+  if(FLAGS.A11Y_V2!==false) announce((correct?"Correct. ":"Incorrect. ")+(q.exp||""));
   recordUsage("answer");
+}
+function announce(text){
+  var live=document.getElementById("climbLive");
+  if(!live) return;
+  var msg=String(text||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,280);
+  live.textContent="";
+  setTimeout(function(){ live.textContent=msg; }, 40);
+}
+function prepA11y(){
+  if(FLAGS.A11Y_V2===false) return;
+  var nodes=app.querySelectorAll("[data-act]");
+  for(var i=0;i<nodes.length;i++){
+    var el=nodes[i], tag=el.tagName;
+    if(tag==="BUTTON"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||tag==="SUMMARY"||tag==="LABEL") continue;
+    if(tag==="A" && el.getAttribute("href")) continue;
+    if(!el.hasAttribute("tabindex")) el.setAttribute("tabindex","0");
+    if(!el.getAttribute("role")) el.setAttribute("role","button");
+  }
 }
 function xpBurst(n){ if(state.settings.reducedMotion)return; var b=document.createElement("div"); b.className="burst"; b.textContent="+"+n; document.getElementById("app").appendChild(b); setTimeout(function(){ if(b.parentNode)b.parentNode.removeChild(b); },1000); }
 
@@ -1969,7 +1989,8 @@ function viewLesson(){   // combined module page: lesson + practice entry
         : (cnt<10
           ? 'This drill has '+qCount(cnt)+'. A skill needs 10 questions before it can be marked mastered. You\'ll see the answer and a full explanation after each question.'
           : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.'))+'</p>'
-    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button></div>'
+    +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button>'
+    +'<button class="btn ghost" data-act="practiceTimed" data-arg="'+k+'">Same drill with a clock</button></div>'
     +'</div>';
 }
 
@@ -2089,6 +2110,7 @@ var ACTIONS={
     else toast("✅","Profile saved","Your changes are in."); },
   openLesson:function(sk){ state.navSkill=sk; state.screen="lesson"; save(); render(); },
   practiceModule:function(sk){ startSession({mode:"module",skill:sk,size:Math.min(10,(QBY[sk]||[]).length)||1}); },
+  practiceTimed:function(sk){ startSession({mode:"module",skill:sk,size:Math.min(10,(QBY[sk]||[]).length)||1,timed:true}); },
   genSec:function(sec){ state.genSetup.sec=sec; var l=genSkillsFor(sec); if(l.indexOf(state.genSetup.skill)<0)state.genSetup.skill=l[0]||""; save(); render(); },
   genSkill:function(sk){ state.genSetup.skill=sk; save(); render(); },
   genCount:function(n){ state.genSetup.count=parseInt(n,10)||10; save(); render(); },
@@ -2146,9 +2168,20 @@ app.addEventListener("click",function(e){
   if(fn){ e.preventDefault(); fn(t.dataset.arg, t.dataset.arg2, t); }
 });
 app.addEventListener("keydown",function(e){
-  if(e.key!=="Enter")return;
-  var t=e.target.closest("[data-enter]"); if(!t)return;
-  e.preventDefault(); var fn=ACTIONS[t.dataset.enter]; if(fn)fn();
+  if(e.key==="Enter"){
+    var enter=e.target.closest("[data-enter]");
+    if(enter){ e.preventDefault(); var go=ACTIONS[enter.dataset.enter]; if(go) go(); return; }
+  }
+  if(FLAGS.A11Y_V2===false) return;
+  if(e.key!=="Enter" && e.key!==" ") return;
+  var t=e.target.closest("[data-act]"); if(!t || !app.contains(t)) return;
+  var tag=t.tagName;
+  if(tag==="BUTTON"||tag==="A"||tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT") return;
+  if(e.key===" ") e.preventDefault();
+  if(e.key==="Enter" && e.target!==t) return;
+  e.preventDefault();
+  var fn=ACTIONS[t.dataset.act];
+  if(fn) fn(t.dataset.arg, t.dataset.arg2, t);
 });
 app.addEventListener("input",function(e){
   var t=e.target; if(t.dataset&&t.dataset.live){ var out=document.getElementById(t.dataset.live); if(out)out.textContent=t.value; }
@@ -2203,8 +2236,27 @@ function viewAuth(){
     +'<p class="auth-note">'+(cloudReady()?"Accounts sync progress across devices. We never store your password in this app.":"Progress is saved on this device only. Sign-in is not set up on this copy.")+'</p>'
     +'</div>'+siteFooter()+'</div>';
 }
+var a11yMark="";
+function settleFocus(){
+  prepA11y();
+  if(FLAGS.A11Y_V2===false || !state) return;
+  var s=state.screen;
+  var mark=s+"|"+(state.session?state.session.i+"|"+!!state.session.answered:"")+"|"+(state.test?state.test.phase+"|"+state.test.qi:"");
+  if(mark===a11yMark) return;
+  a11yMark=mark;
+  var target=null;
+  if(s==="session" && state.session && !state.session.answered) target=document.getElementById("gridin")||app.querySelector(".stem");
+  else if(s==="session" && state.session && state.session.answered) target=app.querySelector(".feedback");
+  else if(s==="test" && state.test && state.test.phase==="question") target=document.getElementById("tgrid")||app.querySelector(".stem");
+  else if(s==="tutor") target=document.getElementById("tutorInput");
+  else target=app.querySelector("h1, h2");
+  if(target){
+    if(target.tabIndex<0) target.setAttribute("tabindex","-1");
+    try{ target.focus(); }catch(e){}
+  }
+}
 function render(){
-  if(!SESSION.uid){ app.innerHTML=viewAuth(); return; }
+  if(!SESSION.uid){ app.innerHTML=viewAuth(); prepA11y(); return; }
   var s=state.screen, html;
   if(s==="device") html=viewDevice();
   else if(s==="onboarding") html=viewOnboarding();
@@ -2232,6 +2284,7 @@ function render(){
   if(s==="session" && state.session && state.session.timed && !state.session.answered) startTimer();
   if(s==="session" && !state.session.answered){ var g=document.getElementById("gridin"); if(g)g.focus(); }
   if(s==="test" && state.test && state.test.phase==="question"){ startTestTimer(); var tg=document.getElementById("tgrid"); if(tg)tg.focus(); }
+  settleFocus();
 }
 
 /* ---------- PWA: install prompt + service worker ---------- */
