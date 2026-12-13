@@ -4,6 +4,7 @@
  */
 import fs from "node:fs";
 import { loadBank } from "./load-bank.mjs";
+import { lessons } from "../content-bank/v2/lessons.mjs";
 
 const { bank, prepared } = loadBank({ QUARANTINE: true });
 const errors = [];
@@ -123,6 +124,55 @@ for (const q of v2) {
 const heldIds = new Set(prepared.questions.filter((q) => q.status === "held-out").map((q) => q.id));
 for (const id of prepared.enabled.map((q) => q.id)) {
   if (heldIds.has(id)) err(id + " is both enabled and held out");
+}
+
+const byPassage = {};
+for (const q of prepared.questions) {
+  if (!q.passageId || !String(q.id).startsWith("cact-v2-")) continue;
+  if (q.status !== "enabled" && q.status !== "held-out") continue;
+  (byPassage[q.passageId] = byPassage[q.passageId] || []).push(q);
+  const passage = prepared.passages[q.passageId];
+  const pUse = passage && passage.prov && passage.prov.use;
+  if (pUse && pUse !== "original") {
+    if (!q.prov || q.prov.origin === "original" || q.prov.use === "original") {
+      err(q.id + " claims an original passage on a " + pUse + " passage");
+    }
+    if (!q.prov.source_url || !q.prov.retrieved) err(q.id + " is missing the passage source");
+  }
+}
+for (const [pid, items] of Object.entries(byPassage)) {
+  if (items.length < 8) continue;
+  const counts = { A: 0, B: 0, C: 0, D: 0 };
+  for (const q of items) counts[q.correct] = (counts[q.correct] || 0) + 1;
+  const max = Math.max(...Object.values(counts));
+  if (max / items.length > 0.45) err(pid + " puts " + max + " of " + items.length + " keys on one letter " + JSON.stringify(counts));
+}
+const underlines = (byPassage && Object.values(byPassage).flat()).filter((q) => q.sec === "english" && q.anchor != null);
+const noChange = underlines.filter((q) => q.correct === "A" && q.options && q.options[0] && q.options[0].t === "NO CHANGE");
+if (underlines.length && noChange.length / underlines.length < 0.15) {
+  err("NO CHANGE is correct on " + noChange.length + " of " + underlines.length + " new English underlines");
+}
+if (underlines.length && noChange.length / underlines.length > 0.4) {
+  err("NO CHANGE is correct on too many new English underlines (" + noChange.length + "/" + underlines.length + ")");
+}
+
+function eightWords(text) {
+  const words = String(text || "").toLowerCase().replace(/[^a-z0-9'\s]/g, " ").split(/\s+/).filter(Boolean);
+  const out = [];
+  for (let i = 0; i + 8 <= words.length; i++) out.push(words.slice(i, i + 8).join(" "));
+  return out;
+}
+const lessonBlob = Object.values(lessons).map((lesson) => JSON.stringify(lesson).toLowerCase()).join("\n");
+const seenPhrase = new Set();
+for (const q of v2) {
+  const bits = [q.stem].concat((q.options || []).map((o) => o.t).filter((t) => t && t !== "NO CHANGE"));
+  for (const bit of bits) {
+    for (const phrase of eightWords(bit)) {
+      if (seenPhrase.has(phrase) || phrase.length < 28) continue;
+      seenPhrase.add(phrase);
+      if (lessonBlob.includes(phrase)) err("a lesson repeats live wording: " + phrase);
+    }
+  }
 }
 
 if (errors.length) {

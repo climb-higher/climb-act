@@ -36,6 +36,9 @@ for (const [id, bit] of Object.entries(stems)) {
 }
 if (!shipped.includes("[[5|question: did]]") || !shipped.includes("added up. [Q6]")) fail("starter-data.js was not rebuilt");
 if (!/u\.qmark::before\{[^}]*attr\(data-q\)/.test(html)) fail("underlines do not show the question number");
+const v2 = fs.readFileSync(new URL("../app/content-v2.js", import.meta.url), "utf8");
+if (/[A-Za-z0-9]\[\[\d+\|/.test(v2)) fail("an underline is jammed against the previous word");
+if (/\[\[\d+\|[\s,.;:]/.test(v2)) fail("an underline starts with stray punctuation");
 const underline = text.match(/\[\[5\|([^\]]+)\]\]/);
 if (!underline || underline[1] !== "question: did") fail("Q5 underline is " + (underline && underline[1]));
 console.log("english passage markers ok");

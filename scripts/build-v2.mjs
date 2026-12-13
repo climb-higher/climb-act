@@ -40,6 +40,8 @@ for (const passage of passages) {
     throw new Error("banned text in " + passage.id);
   }
   if (/\[\[/.test(passage.headnote || "")) throw new Error("marker leaked into headnote " + passage.id);
+  if (/[A-Za-z0-9]\[\[\d+\|/.test(passage.text || "")) throw new Error("underline is jammed against the previous word in " + passage.id);
+  if (/\[\[\d+\|[\s,.;:]/.test(passage.text || "")) throw new Error("underline starts with stray punctuation in " + passage.id);
 }
 
 for (const item of englishItems) {

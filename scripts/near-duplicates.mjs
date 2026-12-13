@@ -83,7 +83,7 @@ const mixedIds = V.quickIds(enabled, {}, {}, 5);
 const mixedPairs = sessionDupes(mixedIds);
 const newSum = mixedPairs * runs;
 
-const v2 = enabled.filter((q) => String(q.id).startsWith("cact-v2-"));
+const v2 = prepared.questions.filter((q) => String(q.id).startsWith("cact-v2-") && (q.status === "enabled" || q.status === "held-out"));
 const v2Hits = [];
 for (const q of v2) {
   const qt = V.tokens(q.stem);
@@ -116,6 +116,40 @@ const report = {
   v2NearCopies: v2Hits
 };
 console.log(JSON.stringify(report, null, 2));
+function skeleton(q) {
+  const passageTokens = new Set(V.tokens(q.passage || ""));
+  return V.tokens(q.stem).filter((token) => !passageTokens.has(token));
+}
+const clones = [];
+for (let i = 0; i < v2.length; i++) {
+  for (let j = i + 1; j < v2.length; j++) {
+    const a = v2[i];
+    const b = v2[j];
+    if (!a.skill || a.skill !== b.skill) continue;
+    if (a.passageId && a.passageId === b.passageId) continue;
+    const sa = skeleton(a);
+    const sb = skeleton(b);
+    if (sa.length < 5 || sb.length < 5) continue;
+    if (V.jaccard(sa, sb) >= 0.72) clones.push(a.id + " ~ " + b.id);
+    if (clones.length >= 12) break;
+  }
+  if (clones.length >= 12) break;
+}
+const keyed = new Map();
+for (const q of v2) {
+  const text = ((q.options || []).find((o) => o.k === q.correct) || {}).t || "";
+  const norm = text.toLowerCase().replace(/[^a-z\s]/g, " ").replace(/\s+/g, " ").trim();
+  if (!norm || norm === "no change" || norm.length < 8) continue;
+  const key = q.skill + "|" + norm;
+  if (!keyed.has(key)) keyed.set(key, new Set());
+  keyed.get(key).add(q.passageId || q.id);
+}
+const repeatedKeys = [];
+for (const [key, passages] of keyed) {
+  if (passages.size >= 3) repeatedKeys.push(key);
+}
 if (v2Hits.length) fail(v2Hits.length + " new item(s) are near-copies");
+if (clones.length) fail("cross-passage template clones: " + clones.join("; "));
+if (repeatedKeys.length) fail("the same keyed wording is used on 3 passages: " + repeatedKeys.join("; "));
 if (report.mixedQuickClimb.meanPairs > 0.2) fail("a mixed quick climb still repeats stems");
 console.log("near-duplicates: mixed quick climb mean pairs " + report.mixedQuickClimb.meanPairs + " (one-skill mean " + report.oldQuickClimb.meanPairs + ")");
