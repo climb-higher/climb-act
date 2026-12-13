@@ -184,3 +184,25 @@ if (!htmlOf(deviceOff.app).includes("Hi, Maya")) fail("turning the shared-device
 const storageBlocked = bootApp(mayaStore, { sessionThrows: true });
 if (!htmlOf(storageBlocked.app).includes("Whose climb is this?")) fail("a storage error skipped the shared-device check");
 console.log("behavior: content, report, and shared-device flags do what they say");
+
+const generated = bootApp();
+generated.sandbox._prompt = "The generated stem is unclear";
+click(generated.app, "go", "generate");
+click(generated.app, "genGo");
+const made = generated.app.querySelector(".stem");
+if (!made) fail("Quiz Lab did not start a generated question");
+const madeText = flat(made.textContent).slice(0, 40);
+const madeQ = { type: generated.app.querySelector("[data-act=\"submitGrid\"]") ? "grid" : "mc" };
+if (madeQ.type === "grid") {
+  generated.document.getElementById("gridin").value = "0";
+  click(generated.app, "submitGrid");
+} else click(generated.app, "answer", "A");
+click(generated.app, "reportItem");
+click(generated.app, "quitSession");
+click(generated.app, "go", "profile");
+click(generated.app, "go", "reports");
+const card = htmlOf(generated.app);
+if (!card.includes("The generated stem is unclear")) fail("the report note was not saved");
+if (!card.includes(madeText.slice(0, 24))) fail("the report card omitted the generated stem");
+if (!card.includes(bank.skills["lin-eq"].name)) fail("the report card omitted the generated skill");
+console.log("behavior: a generated-question report keeps its skill and stem");

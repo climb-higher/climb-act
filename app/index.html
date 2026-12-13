@@ -719,7 +719,7 @@ function mathfmt(t){
   var kept=[];
   function keep(s){ kept.push(s); return "\u0002M"+String(kept.length-1)+"\u0002"; }
   t=t.replace(/\\\$/g, function(){ return keep("$"); });
-  t=t.replace(/\$(\d)/g, function(_, d){ return keep("$"+d); });
+  t=t.replace(/\$(?=\d[\d,]*(?:\.\d{2})?(?![A-Za-z\\^_=+\-*\/]))/g, function(){ return keep("$"); });
   t=t.replace(/\$\$?/g,"").replace(/\\\(/g,"").replace(/\\\)/g,"").replace(/\\\[/g,"").replace(/\\\]/g,"").replace(/\\displaystyle/g,"");
   t=mfCmd(t,"text"); t=mfCmd(t,"mathrm"); t=mfCmd(t,"mathbf"); t=mfCmd(t,"mathit"); t=mfCmd(t,"mathsf"); t=mfCmd(t,"operatorname"); t=mfCmd(t,"overline");
   t=mfFrac(t); t=mfSqrt(t);
@@ -1159,7 +1159,8 @@ function loadReports(){
 function viewReports(){
   var list=loadReports();
   var rows=list.length?list.slice().reverse().map(function(r){
-    return '<div class="card stack"><div class="tiny muted">'+esc(r.at||"")+' · '+esc(r.id||"")+'</div><p>'+esc(r.note||"")+'</p></div>';
+    var skillName=r.skill && SKILLS[r.skill] ? SKILLS[r.skill].name : "";
+    return '<div class="card stack"><div class="tiny muted">'+esc(r.at||"")+' · '+esc(r.id||"")+(skillName?' · '+esc(skillName):'')+'</div>'+(r.stem?'<p class="tiny">'+esc(r.stem)+'</p>':'')+'<p>'+esc(r.note||"")+'</p></div>';
   }).join(""):'<div class="card"><p class="muted">No reports yet. Use Report this question after a drill item that looks wrong.</p></div>';
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="profile">← Dashboard</span>'
     +'<h2>Question reports</h2>'
@@ -2252,13 +2253,15 @@ var ACTIONS={
   },
   reportItem:function(id){
     if(FLAGS.ITEM_REPORT===false) return;
-    var q=findQ(id);
+    var live=curQ();
+    var q=findQ(id) || (live && live.id===id ? live : null);
     var note=window.prompt("What looks wrong with this question? A typo, a missing figure, or two defensible answers all help.");
     if(note==null) return;
     note=String(note).trim().slice(0,500);
     if(!note){ toast("📝","Report not saved","Add a short note so someone can find the problem."); return; }
     var list=loadReports();
-    list.push({id:id, note:note, at:new Date().toISOString(), skill:q&&q.skill});
+    var stem=q&&q.stem ? String(q.stem).replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim().slice(0,120) : "";
+    list.push({id:id, note:note, at:new Date().toISOString(), skill:q&&q.skill, stem:stem, snap:q&&q.gen?snapQ(q):null});
     if(!lsSet("climb_act_reports", JSON.stringify(list))){
       toast("⚠️","Couldn't save the report", saveError||"This browser refused to store it.");
       return;
