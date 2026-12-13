@@ -1170,8 +1170,14 @@ function viewReports(){
 var PRAISE=["Nailed it!","Clean climb!","Sharp!","Onward and up!","Solid foothold!","Nice pace!"];
 function pickPraise(){ return PRAISE[Math.floor(Math.random()*PRAISE.length)]; }
 
+function rememberItem(q){
+  if(!q || !q.id) return;
+  state.seenQ=state.seenQ||{};
+  state.seenQ[q.id]=1;
+}
 function gradeAnswer(given){
   var s=state.session, q=curQ(), correct;
+  rememberItem(q);
   if(q.type==="grid"){ var acc=q.accept||[q.correct]; correct=acc.indexOf(String(given).trim())>=0; }
   else correct=(given===q.correct);
   if(s.mode==="check"){
@@ -2143,7 +2149,8 @@ var ACTIONS={
   },
   quickClimb:function(){
     if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY){
-      var ids=CLIMB_VARIETY.quickIds(Q, SKILLS, state.mastery, 5);
+      var ids=CLIMB_VARIETY.quickIds(Q, SKILLS, state.mastery, 5, state.seenQ||{}, state.quickN||0);
+      state.quickN=(state.quickN||0)+1;
       if(ids && ids.length){
         state.session={mode:"quick",skill:null,sec:null,queue:ids,i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
         state.screen="session"; save(); render(); recordUsage("start");

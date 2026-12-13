@@ -13,7 +13,7 @@ function fail(msg) {
   process.exit(1);
 }
 
-const { prepared } = loadBank({ QUARANTINE: true, QUICK_MIX: true });
+const { prepared, skills } = loadBank({ QUARANTINE: true, QUICK_MIX: true });
 const sandbox = { console };
 vm.createContext(sandbox);
 sandbox.window = sandbox;
@@ -79,8 +79,12 @@ for (let n = 0; n < runs; n++) {
   }
   oldSum += sessionDupes(bag.slice(0, 5).map((q) => q.id));
 }
-const mixedIds = V.quickIds(enabled, {}, {}, 5);
+const mixedIds = V.quickIds(enabled, skills, {}, 5);
 const mixedPairs = sessionDupes(mixedIds);
+const mixedSecs = new Set(mixedIds.map((id) => prepared.byId[id] && prepared.byId[id].sec));
+if (mixedSecs.size < 4) fail("a quick climb stayed in " + [...mixedSecs].join(", "));
+const mixedPassages = mixedIds.map((id) => prepared.byId[id] && prepared.byId[id].passageId).filter(Boolean);
+if (new Set(mixedPassages).size !== mixedPassages.length) fail("a quick climb repeated a passage");
 const newSum = mixedPairs * runs;
 
 const v2 = prepared.questions.filter((q) => String(q.id).startsWith("cact-v2-") && (q.status === "enabled" || q.status === "held-out"));

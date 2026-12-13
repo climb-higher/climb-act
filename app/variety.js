@@ -35,39 +35,72 @@
       for (var i = 0; i < rest.length; i++) {
         var sim = 0;
         for (var j = 0; j < chosen.length; j++) sim = Math.max(sim, alike(rest[i], chosen[j]));
-        var score = sim - (rest[i].passageId ? 0.08 : 0);
+        var score = sim;
         if (score < best - 1e-9) { best = score; bestI = i; }
       }
       chosen.push(rest.splice(bestI, 1)[0]);
     }
     return chosen.concat(rest);
   }
-  function quickIds(questions, skillMeta, mastery, size) {
+  function sectionOf(q, skillMeta) {
+    var meta = skillMeta && q && skillMeta[q.skill];
+    return (meta && meta.sec) || (q && q.sec) || "";
+  }
+  function quickIds(questions, skillMeta, mastery, size, seen, seed) {
     size = size || 5;
-    var bySkill = {};
+    seen = seen || {};
+    seed = Math.abs(seed || 0);
+    var sections = ["english", "math", "reading", "science"];
+    var start = seed % sections.length;
+    var rotated = sections.slice(start).concat(sections.slice(0, start));
+    var bySec = {};
     (questions || []).forEach(function (q) {
       if (!q || !q.skill) return;
-      (bySkill[q.skill] = bySkill[q.skill] || []).push(q);
-    });
-    var names = Object.keys(bySkill).sort(function (a, b) {
-      var da = (mastery && mastery[a]) || 0;
-      var db = (mastery && mastery[b]) || 0;
-      if (da !== db) return da - db;
-      var sa = (skillMeta && skillMeta[a] && skillMeta[a].sec) || "";
-      var sb = (skillMeta && skillMeta[b] && skillMeta[b].sec) || "";
-      if (sa !== sb) return sa < sb ? -1 : 1;
-      return a < b ? -1 : 1;
+      var sec = sectionOf(q, skillMeta);
+      if (!sec) return;
+      (bySec[sec] = bySec[sec] || []).push(q);
     });
     var chosen = [];
+    var usedSkill = {};
+    var usedPassage = {};
     function tooClose(q) {
       for (var i = 0; i < chosen.length; i++) if (alike(q, chosen[i]) >= 0.72) return true;
       return false;
     }
-    for (var s = 0; s < names.length && chosen.length < size; s++) {
-      var ranked = order(bySkill[names[s]], bySkill[names[s]].length);
-      for (var i = 0; i < ranked.length; i++) {
-        if (!tooClose(ranked[i])) { chosen.push(ranked[i]); break; }
+    function take(sec) {
+      var pool = bySec[sec] || [];
+      var fresh = [];
+      var any = [];
+      for (var i = 0; i < pool.length; i++) {
+        var q = pool[i];
+        if (usedSkill[q.skill]) continue;
+        if (q.passageId && usedPassage[q.passageId]) continue;
+        if (tooClose(q)) continue;
+        var weak = (mastery && mastery[q.skill]) || 0;
+        var row = { q: q, weak: weak, seen: seen[q.id] ? 1 : 0, passage: q.passageId ? 1 : 0 };
+        any.push(row);
+        if (!row.seen) fresh.push(row);
       }
+      var bag = fresh.length ? fresh : any;
+      var alone = [];
+      for (var a = 0; a < bag.length; a++) if (!bag[a].passage) alone.push(bag[a]);
+      if (alone.length) bag = alone;
+      if (!bag.length) return null;
+      bag.sort(function (x, y) {
+        if (x.weak !== y.weak) return x.weak - y.weak;
+        if (x.q.skill !== y.q.skill) return x.q.skill < y.q.skill ? -1 : 1;
+        return x.q.id < y.q.id ? -1 : 1;
+      });
+      return bag[(seed + chosen.length) % bag.length].q;
+    }
+    var guard = 0;
+    while (chosen.length < size && guard < sections.length * 4) {
+      var q = take(rotated[chosen.length % rotated.length]);
+      if (!q) break;
+      chosen.push(q);
+      usedSkill[q.skill] = 1;
+      if (q.passageId) usedPassage[q.passageId] = 1;
+      guard++;
     }
     return chosen.map(function (q) { return q.id; });
   }

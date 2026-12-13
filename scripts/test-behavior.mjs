@@ -76,3 +76,44 @@ click(reset.app, "go", "profile");
 click(reset.app, "resetAll");
 if (reset.store.climb_act_reports) fail("Reset all progress left the old report in place");
 console.log("behavior: a new student does not inherit the previous report");
+
+const bank = loadBank({ QUARANTINE: true });
+function flat(text) {
+  return String(text || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+function climbFive(app, document) {
+  const picked = [];
+  for (let n = 0; n < 5; n++) {
+    const stem = app.querySelector(".stem");
+    if (!stem) fail("quick climb question " + (n + 1) + " did not render");
+    const page = flat(stem.textContent);
+    const q = bank.prepared.enabled.find((item) => page.includes(flat(item.stem).slice(0, 48)));
+    if (!q) fail("could not match quick climb question " + page.slice(0, 80));
+    picked.push(q);
+    if (q.type === "grid") {
+      const box = document.getElementById("gridin");
+      if (!box) fail("a grid question had no answer box");
+      box.value = "0";
+      click(app, "submitGrid");
+    } else {
+      const wrong = ["A", "B", "C", "D"].find((letter) => letter !== q.correct);
+      click(app, "answer", wrong);
+    }
+    click(app, "nextQ");
+  }
+  return picked;
+}
+const quick = bootApp();
+click(quick.app, "quickClimb");
+const first = climbFive(quick.app, quick.document);
+const sections = new Set(first.map((q) => q.sec));
+if (sections.size < 4) fail("quick climb sections were " + [...sections].join(", "));
+const passages = first.map((q) => q.passageId).filter(Boolean);
+if (new Set(passages).size !== passages.length) fail("quick climb repeated a passage");
+click(quick.app, "go", "home");
+const restarted = bootApp({ ...quick.store });
+if (htmlOf(restarted.app).includes("Whose climb is this?")) click(restarted.app, "continueDevice");
+click(restarted.app, "quickClimb");
+const againStem = flat(restarted.app.querySelector(".stem").textContent);
+if (againStem.includes(flat(first[0].stem).slice(0, 48))) fail("a restarted quick climb repeated the same first question");
+console.log("behavior: a quick climb mixes sections and changes after a restart");
