@@ -1,8 +1,8 @@
 /* Climb ACT service worker. CACHE includes CONTENT_VERSION so a content publish drops the old shell. */
 importScripts("version.js");
 var CACHE = "climb_act_" + (self.CONTENT_VERSION || "0");
-var ASSETS = ["./", "./index.html", "./data.js", "./starter-data.js", "./bank.js", "./flags.js",
-              "./version.js", "./generators.js", "./config.js", "./credits.html",
+var ASSETS = ["./", "./index.html", "./data.js", "./starter-data.js", "./content-v2.js", "./bank.js", "./flags.js",
+              "./version.js", "./generators.js", "./variety.js", "./config.js", "./credits.html", "./whats-new.html",
               "./manifest.webmanifest", "./privacy.html", "./terms.html", "./pledge.html",
               "./icon-192.png", "./icon-512.png", "./icon-maskable.png"];
 
@@ -23,8 +23,8 @@ function networkFirst(req){
   }).catch(function(){ return offlineFallback(req); });
 }
 function isFresh(url){
-  return /\/(?:data|starter-data|version|bank|flags|generators|config)\.js(?:\?|$)/.test(url)
-    || /\/(?:index|credits)\.html(?:\?|$)/.test(url);
+  return /\/(?:data|starter-data|content-v2|version|bank|flags|generators|variety|config)\.js(?:\?|$)/.test(url)
+    || /\/(?:index|credits|whats-new)\.html(?:\?|$)/.test(url);
 }
 
 self.addEventListener("install", function(e){

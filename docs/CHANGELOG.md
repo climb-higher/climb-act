@@ -2,7 +2,9 @@
 
 Content v2, branch `cursor/content-v2-2026-12-13-7ffb`. Base is `d1c71e967dfc32a1f6aec52eb4cd3c85b07535ec` (PR #1). The tag `pre-content-v2-2026-12-13` points at that commit. Rollback is `docs/content-v2/ROLLBACK.md`.
 
-The documentation commit and the service-worker version bump are the last commits on the branch. The pull request lists every SHA, including those two.
+`70e98af` documents this release, adds the in-app What's new page, and links it from Sources and the footer.
+
+The following commit bumps `app/version.js` to `2026.12.13.1` and adds `content-v2.js`, `variety.js`, and `whats-new.html` to the service-worker cache so a returning browser drops the old shell.
 
 | Commit | What changed | Audit item |
 | --- | --- | --- |

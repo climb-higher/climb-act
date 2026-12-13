@@ -63,7 +63,7 @@ const icon = await respond({ method: "GET", url: "https://climb.test/icon-192.pn
 );
 if (icon !== "failed") fail("an offline image request was served as a page");
 
-for (const file of ["app/generators.js", "app/config.js", "app/bank.js", "app/flags.js", "app/index.html", "app/credits.html", "app/sw.js"]) {
+for (const file of ["app/generators.js", "app/variety.js", "app/content-v2.js", "app/whats-new.html", "app/config.js", "app/bank.js", "app/flags.js", "app/index.html", "app/credits.html", "app/sw.js"]) {
   if (!WATCHED.includes(file)) fail("version check ignores " + file);
   const missing = missingVersion([file]);
   if (missing.length !== 1) fail(file + " can change without a version bump");
