@@ -317,11 +317,11 @@ export const englishItems = [
     stem: "Which choice best supports the claim that the map helped on the first weekend?",
     choices: [
       "NO CHANGE",
-      "On the first day, a dozen visitors followed the yellow marks to the main gate.",
+      "On the first weekend, a dozen visitors followed the yellow marks to the main gate.",
       "The crew owns six brushes.",
       "Brick is a common building material."
     ],
-    exp: "The claim is that the map helped visitors. A dozen visitors following the yellow marks to the gate supports it. The wall's material, a general fact about brick, and a brush count do not show that anyone used the map." }),
+    exp: "The claim is that the map helped visitors on the first weekend. A dozen visitors following the yellow marks to the gate that weekend supports it. The wall's material, a general fact about brick, and a brush count do not show that anyone used the map." }),
   mc({ passageId: p4, id: p4 + "-q10", order: 10, anchor: null, skill: "org-cohesion", rc: "POW", diff: 4, correct: "C",
     stem: "Where does sentence 14, the color-legend sentence marked [Q10], belong?",
     choices: ["Where it is now", "After sentence 7", "After sentence 2", "After sentence 10"],
