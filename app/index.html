@@ -1757,8 +1757,15 @@ function viewTest(){
   return '<div style="display:flex;flex-direction:column;min-height:100vh;max-width:600px;margin:0 auto">'+head+'<div class="screen">'+body+'</div></div>';
 }
 function scaledScoreNote(flagOn, sec){
-  if(!flagOn || !sec || sec.score==null) return "";
-  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+sec.score+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
+  if(!flagOn || !sec) return "";
+  // Recompute from the counts this result actually stored. A legacy save always
+  // has score, including the placeholder 1 on a section that was not taken
+  // (correct 0, total 0). Trusting that stored score would print a 1, or an
+  // old number that does not match the percent on the screen.
+  var shown = sec.presented!=null ? sec.presented : sec.total;
+  if(typeof shown!=="number" || !(shown>0) || typeof sec.correct!=="number") return "";
+  var n = actSectionScore(sec.correct, shown);
+  return '<div class="tiny muted" style="margin-top:6px">Practice conversion: '+n+' on a 1–36 scale (1 + 35 × accuracy). Not an official ACT score.</div>';
 }
 function viewTestResults(){
   var r=state.lastTest;
