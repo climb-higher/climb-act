@@ -321,22 +321,34 @@
     return dp[target] || null;
   }
 
-  // Prefer a set that covers more genres, includes a paired passage, and
-  // uses the newer passage units when those goals tie.
+  function actGenre(p) {
+    var g = String((p && p.genre) || "");
+    if (/literary/i.test(g)) return "Literary narrative";
+    if (/humanit/i.test(g)) return "Humanities";
+    if (/natural/i.test(g)) return "Natural science";
+    if (/social/i.test(g)) return "Social science";
+    return g || "other";
+  }
+
+  // A four-passage Reading form should cover the four ACT genres and, when
+  // one is available, exactly one paired passage. Newer units win ties.
   function diverseSubset(units, target, passages, seed) {
     if (!units || !units.length || units.length > 18) return null;
+    var standard = { "Literary narrative": 1, "Social science": 1, "Humanities": 1, "Natural science": 1 };
     var best = -1, pool = [];
     function rec(start, remain, acc) {
       if (acc.length > 8) return;
       if (remain === 0) {
-        var genres = {}, paired = 0, fresh = 0;
-        for (var i = 0; i < acc.length; i++) {
+        var covered = {}, paired = 0, fresh = 0, i, name, std = 0;
+        for (i = 0; i < acc.length; i++) {
           var p = passages[acc[i].id] || {};
-          genres[p.genre || "other"] = 1;
-          if (p.format === "paired") paired = 1;
+          covered[actGenre(p)] = 1;
+          if (p.format === "paired") paired++;
           if (String(acc[i].id).indexOf("cact-v2-") === 0) fresh++;
         }
-        var score = Object.keys(genres).length * 100 + paired * 10 + fresh;
+        for (name in standard) if (covered[name]) std++;
+        var pairScore = paired === 1 ? 50 : (paired === 0 ? 0 : -40);
+        var score = std * 100 + pairScore + fresh;
         var copy = acc.slice();
         if (score > best) { best = score; pool = [copy]; }
         else if (score === best) pool.push(copy);

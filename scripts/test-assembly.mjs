@@ -19,8 +19,24 @@ if (reading.units.length !== 4) fail("Reading should be 4 passages, got " + read
 const got = reading.units.map((u) => u.id);
 if (!got.every((id) => id.startsWith("cact-v2-rd-"))) fail("mixed Reading should use the newer passages: " + got.join(" | "));
 if (!got.includes("cact-v2-rd-pair-001")) fail("mixed Reading left out the paired passage");
-const genres = new Set(got.map((id) => prepared.passages[id].genre));
-if (genres.size < 4) fail("mixed Reading genres " + [...genres].join(", "));
+const STANDARD = ["Literary narrative", "Social science", "Humanities", "Natural science"];
+function actGenre(genre) {
+  const g = String(genre || "");
+  if (/literary/i.test(g)) return "Literary narrative";
+  if (/humanit/i.test(g)) return "Humanities";
+  if (/natural/i.test(g)) return "Natural science";
+  if (/social/i.test(g)) return "Social science";
+  return g;
+}
+for (let seed = 1; seed <= 24; seed++) {
+  const form = bank.buildSectionForm("reading", enabled, prepared.passages, skills, { seed });
+  if (!form.ok) fail("Reading seed " + seed + " " + form.reason);
+  const ids = form.units.map((u) => u.id);
+  const genres = new Set(ids.map((id) => actGenre(prepared.passages[id].genre)));
+  for (const name of STANDARD) if (!genres.has(name)) fail("seed " + seed + " dropped " + name + ": " + ids.join(" | "));
+  const paired = ids.filter((id) => prepared.passages[id].format === "paired");
+  if (paired.length !== 1) fail("seed " + seed + " paired count " + paired.length);
+}
 for (const unit of reading.units) {
   if (unit.size !== 9) fail(unit.id + " size " + unit.size);
   const ids = reading.ids.filter((id) => id.startsWith(unit.id + "-q"));
