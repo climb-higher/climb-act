@@ -22,7 +22,12 @@ function citationOk(prov, id) {
   const dated = /^\d{4}-\d{2}-\d{2}$/.test(String(prov.retrieved || ""));
   if (!dated) err(id + " missing retrieval date");
   if (prov.source_url) return;
-  const citesEdition = /1886/.test(String(prov.attribution || "")) && /1886/.test(String(prov.source_title || ""));
+  // A public-domain passage may cite the original edition instead of a URL.
+  // The year has to appear in both the title and the attribution, and it has
+  // to be 1930 or earlier. This is not limited to one story's publication year.
+  const years = String(prov.attribution || "").match(/\b(1[6-9]\d{2})\b/g) || [];
+  const title = String(prov.source_title || "");
+  const citesEdition = years.some((year) => Number(year) <= 1930 && title.includes(year));
   if (prov.origin === "public-domain" && citesEdition) return;
   err(id + " missing source_url");
 }
