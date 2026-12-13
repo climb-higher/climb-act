@@ -62,8 +62,9 @@ function sessionDupes(ids) {
   return n;
 }
 
+const legacy = enabled.filter((q) => !String(q.id).startsWith("cact-v2-"));
 const bySkill = {};
-for (const q of enabled) (bySkill[q.skill] = bySkill[q.skill] || []).push(q);
+for (const q of legacy) (bySkill[q.skill] = bySkill[q.skill] || []).push(q);
 const skillNames = Object.keys(bySkill);
 const oldSkill = skillNames.find((name) => bySkill[name] && bySkill[name].length >= 5) || skillNames[0];
 let oldSum = 0;

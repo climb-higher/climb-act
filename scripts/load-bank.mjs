@@ -14,6 +14,9 @@ export function loadBank(flags, starter) {
   if (starter) sandbox.CLIMB_STARTER = starter;
   else if (fs.existsSync(starterPath)) vm.runInContext(fs.readFileSync(starterPath, "utf8"), sandbox);
   else sandbox.CLIMB_STARTER = { passages: [], items: [] };
+  const v2Path = new URL("../app/content-v2.js", import.meta.url);
+  if (fs.existsSync(v2Path)) vm.runInContext(fs.readFileSync(v2Path, "utf8"), sandbox);
+  else sandbox.CLIMB_V2 = { passages: [], items: [], lessons: {} };
   vm.runInContext(fs.readFileSync(new URL("../app/bank.js", import.meta.url), "utf8"), sandbox);
   const bank = sandbox.CLIMB_BANK;
   const prepared = bank.prepare(sandbox.ASCEND_DATA, sandbox.CLIMB_STARTER, sandbox.CLIMB_FLAGS);

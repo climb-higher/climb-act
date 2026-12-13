@@ -1,10 +1,11 @@
 /**
- * Full-section assembly: Reading is four intact passages, Math is 45 balanced
- * items in difficulty order, and English and Science refuse to pad with loose items.
+ * Full-section assembly. With passage mix off, Reading stays the four starter
+ * passages. With mix on, Reading uses four newer passages. English can open
+ * once five 10-question units exist. Science still cannot honestly reach 40.
  */
 import { loadBank } from "./load-bank.mjs";
 
-const { bank, prepared, skills } = loadBank({ QUARANTINE: true });
+const { bank, prepared, skills } = loadBank({ QUARANTINE: true, PASSAGE_MIX: true, CONTENT_V2: true });
 const enabled = prepared.enabled;
 
 function fail(msg) {
@@ -15,16 +16,27 @@ function fail(msg) {
 const reading = bank.buildSectionForm("reading", enabled, prepared.passages, skills, { seed: 1 });
 if (!reading.ok || reading.ids.length !== 36) fail("Reading form " + JSON.stringify({ ok: reading.ok, n: reading.ids.length, reason: reading.reason }));
 if (reading.units.length !== 4) fail("Reading should be 4 passages, got " + reading.units.length);
-const expect = ["cact-rd-lit-001", "cact-rd-nsc-001", "cact-rd-hum-001", "cact-rd-ssc-001"];
 const got = reading.units.map((u) => u.id);
-if (got.join() !== expect.join()) fail("Reading unit order " + got.join(" | "));
+if (!got.every((id) => id.startsWith("cact-v2-rd-"))) fail("mixed Reading should use the newer passages: " + got.join(" | "));
+if (!got.includes("cact-v2-rd-pair-001")) fail("mixed Reading left out the paired passage");
+const genres = new Set(got.map((id) => prepared.passages[id].genre));
+if (genres.size < 4) fail("mixed Reading genres " + [...genres].join(", "));
 for (const unit of reading.units) {
   if (unit.size !== 9) fail(unit.id + " size " + unit.size);
   const ids = reading.ids.filter((id) => id.startsWith(unit.id + "-q"));
   const orders = ids.map((id) => prepared.byId[id].order);
   if (orders.join() !== "1,2,3,4,5,6,7,8,9") fail(unit.id + " orders " + orders.join());
 }
-console.log("reading: 36 questions, 4 passages, items in order");
+const held = prepared.questions.filter((q) => q.status === "held-out").map((q) => q.id);
+if (reading.ids.some((id) => held.includes(id))) fail("Reading form included a held-out item");
+console.log("reading mix: 36 questions, 4 newer passages, items in order");
+
+const fixed = loadBank({ QUARANTINE: true, PASSAGE_MIX: false, CONTENT_V2: true });
+const readingFixed = fixed.bank.buildSectionForm("reading", fixed.prepared.enabled, fixed.prepared.passages, fixed.skills, { seed: 1 });
+const fixedIds = readingFixed.units.map((u) => u.id);
+const starterOrder = ["cact-rd-lit-001", "cact-rd-nsc-001", "cact-rd-hum-001", "cact-rd-ssc-001"];
+if (!readingFixed.ok || fixedIds.join() !== starterOrder.join()) fail("mix off should keep the starter passages: " + fixedIds.join(" | "));
+console.log("reading mix off: starter passages in the old order");
 
 const math = bank.buildSectionForm("math", enabled, prepared.passages, skills, { seed: 1 });
 if (!math.ok || math.ids.length !== 45) fail("Math form " + math.reason + " n=" + math.ids.length);
@@ -42,15 +54,24 @@ for (const [dom, n] of bank.MATH_QUOTAS) {
 }
 console.log("math: 45 questions, domain quotas met, difficulty nondecreasing");
 
-for (const sec of ["english", "science"]) {
-  const form = bank.buildSectionForm(sec, enabled, prepared.passages, skills, { seed: 1 });
-  if (form.ok) fail(sec + " should not invent a full section from loose items");
-  if (form.ids.length) fail(sec + " returned ids without ok");
-  console.log(sec + ": refused (" + form.reason + ")");
+const english = bank.buildSectionForm("english", enabled, prepared.passages, skills, { seed: 1 });
+if (!english.ok || english.ids.length !== 50) fail("English form " + english.reason + " n=" + english.ids.length);
+if (english.units.length !== 5) fail("English should be 5 passages, got " + english.units.length);
+for (const unit of english.units) {
+  if (unit.size !== 10) fail(unit.id + " size " + unit.size);
+  const ids = english.ids.filter((id) => id.startsWith(unit.id + "-q"));
+  const orders = ids.map((id) => prepared.byId[id].order);
+  if (orders.join() !== "1,2,3,4,5,6,7,8,9,10") fail(unit.id + " orders " + orders.join());
 }
+console.log("english: 50 questions, 5 passages, items in order");
+
+const science = bank.buildSectionForm("science", enabled, prepared.passages, skills, { seed: 1 });
+if (science.ok) fail("science should not invent a full section from one short data set");
+if (science.ids.length) fail("science returned ids without ok");
+console.log("science: refused (" + science.reason + ")");
 
 const banned = new Set(prepared.questions.filter((q) => q.status !== "enabled").map((q) => q.id));
-for (const id of reading.ids.concat(math.ids)) {
+for (const id of reading.ids.concat(math.ids, english.ids)) {
   if (banned.has(id)) fail("assembled a non-enabled item " + id);
 }
 console.log("assembly: no quarantined or review-only item in a form");

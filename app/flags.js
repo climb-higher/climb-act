@@ -20,5 +20,13 @@ window.CLIMB_FLAGS = window.CLIMB_FLAGS || {
   // Remember which passage units and stem patterns a skill has used.
   BREADTH_TRACK: true,
   // A short climb draws several skills and skips a near-duplicate stem.
-  QUICK_MIX: true
+  QUICK_MIX: true,
+  // Load the December 13 passage sets. Off keeps the December 12 bank.
+  CONTENT_V2: true,
+  // A full Reading section prefers different genres over the first four passages.
+  PASSAGE_MIX: true,
+  // Replace a thin lesson with a worked example, a hint, and a common miss.
+  LESSONS_V2: true,
+  // One extra question per new passage stays out of the scored set.
+  HELD_OUT_CHECK: true
 };

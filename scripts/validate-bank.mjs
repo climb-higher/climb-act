@@ -110,8 +110,20 @@ for (const passage of Object.values(prepared.passages)) {
 if (!credits.includes("does not include official ACT items")) err("credits page missing the no-official-items line");
 if (!/by-nc-sa|BY-NC-SA/.test(credits)) err("credits page should say CC BY-NC-SA material is excluded");
 
-const starterIds = prepared.enabled.filter((q) => String(q.id).startsWith("cact-"));
+const starterIds = prepared.enabled.filter((q) => /^cact-(?!v2-)/.test(String(q.id)));
 if (starterIds.length !== 46) err("expected 46 starter items enabled, got " + starterIds.length);
+
+const v2 = prepared.questions.filter((q) => String(q.id).startsWith("cact-v2-"));
+for (const q of v2) {
+  if (q.status !== "enabled" && q.status !== "held-out") err(q.id + " has status " + q.status);
+  if (!q.prov || q.prov.review_status !== "draft-needs-human-blind-solve") err(q.id + " is not marked for a human blind solve");
+  if ((q.options || []).length !== 4) err(q.id + " needs four choices");
+  if (!q.exp) err(q.id + " missing explanation");
+}
+const heldIds = new Set(prepared.questions.filter((q) => q.status === "held-out").map((q) => q.id));
+for (const id of prepared.enabled.map((q) => q.id)) {
+  if (heldIds.has(id)) err(id + " is both enabled and held out");
+}
 
 if (errors.length) {
   console.error(errors.slice(0, 40).join("\n"));

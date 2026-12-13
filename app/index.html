@@ -407,6 +407,7 @@
 <script src="version.js"></script>
 <script src="data.js"></script>
 <script src="starter-data.js"></script>
+<script src="content-v2.js"></script>
 <script src="bank.js"></script>
 <script src="generators.js"></script>
 <script src="variety.js"></script>
@@ -1942,7 +1943,12 @@ function viewTestResults(){
 }
 
 /* ---------- Lessons: learn -> quiz -> mastery ---------- */
-function lessonFor(skill){ for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].skill===skill) return LESSONS[i]; } return null; }
+function lessonFor(skill){
+  var overlay = (FLAGS.LESSONS_V2!==false && window.CLIMB_V2 && CLIMB_V2.lessons) ? CLIMB_V2.lessons[skill] : null;
+  if(overlay && overlay.blocks) return overlay;
+  for(var i=0;i<LESSONS.length;i++){ if(LESSONS[i].skill===skill) return LESSONS[i]; }
+  return null;
+}
 function moduleSkills(sec,dom){ return Object.keys(SKILLS).filter(function(k){ return SKILLS[k].sec===sec && SKILLS[k].dom===dom && lessonFor(k); }); }
 function viewLearn(){
   var totalMods=Object.keys(SKILLS).filter(function(x){return lessonFor(x);}).length, mc=masteredCount(), mPct=totalMods?Math.round(mc/totalMods*100):0;
@@ -2005,11 +2011,13 @@ function viewLesson(){   // combined module page: lesson + practice entry
   var k=state.navSkill, sk=SKILLS[k], L=lessonFor(k);
   if(!sk||!L) return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span><div class="card center"><p class="muted">Module not found.</p></div></div>';
   var cnt=(QBY[k]||[]).length, glow=(sk.sec==="math"?"rgba(92,200,255,.16)":"rgba(255,107,160,.16)"), mastered=!!(state.mastered&&state.mastered[k]);
+  var heldN=(FLAGS.HELD_OUT_CHECK!==false && BANK.questions) ? BANK.questions.filter(function(q){ return q.skill===k && q.status==="held-out"; }).length : 0;
   var seen=state.seen&&state.seen[k];
   var seenLine=seen?'<div class="tiny muted" style="margin-top:6px">In this skill you have seen '+Object.keys(seen.passages||{}).length+' passage unit'+(Object.keys(seen.passages||{}).length===1?'':'s')+' and '+Object.keys(seen.structures||{}).length+' question structure'+(Object.keys(seen.structures||{}).length===1?'':'s')+'.</div>':'';
   var body=L.blocks.map(function(b){
     var h=b.h?'<div class="dom-label" style="color:var(--sun1);margin-top:12px">'+esc(b.h)+'</div>':'';
     if(b.list) return h+'<ul class="lesson-ul">'+b.list.map(function(x){return '<li>'+nl(x)+'</li>';}).join("")+'</ul>';
+    if(b.details) return h+'<details><summary>'+esc(b.summary||"Hint")+'</summary><p>'+nl(b.p)+'</p></details>';
     return h+'<p>'+nl(b.p)+'</p>';
   }).join("");
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span>'
@@ -2030,7 +2038,9 @@ function viewLesson(){   // combined module page: lesson + practice entry
           ? 'This drill has '+qCount(cnt)+'. A skill needs 10 questions before it can be marked mastered. You\'ll see the answer and a full explanation after each question.'
           : 'Answer all 10 correctly to <b style="color:var(--good)">master this skill</b>. You\'ll see the answer and a full explanation after each question.'))+'</p>'
     +'<button class="btn" data-act="practiceModule" data-arg="'+k+'">'+(mastered?'Drill again':'Start a drill')+' · '+qCount(Math.min(10,cnt))+' →</button>'
-    +'<button class="btn ghost" data-act="practiceTimed" data-arg="'+k+'">Same drill with a clock</button></div>'
+    +'<button class="btn ghost" data-act="practiceTimed" data-arg="'+k+'">Same drill with a clock</button>'
+    +(heldN?'<button class="btn ghost" data-act="startHeld" data-arg="'+k+'">Unfamiliar check</button>':'')
+    +'</div>'
     +'</div>';
 }
 
@@ -2093,6 +2103,14 @@ var ACTIONS={
     supabaseClient.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}).then(function(r){ if(r.error){ authErr=r.error.message; render(); } }); },
   signOut:function(){ if(!confirm("Log out of Climb ACT? Your progress will remain securely saved."))return;
     if(cloudReady() && !isGuest()) supabaseClient.auth.signOut(); clearSession(); authMode="guest"; state=defaultState(); render(); },
+  startHeld:function(k){
+    if(FLAGS.HELD_OUT_CHECK===false){ toast("","Checks are off",""); return; }
+    var pool=(BANK.questions||[]).filter(function(q){ return q.status==="held-out" && itemAllowed(q,"check") && (!k || q.skill===k); });
+    if(!pool.length){ toast("","No unfamiliar question for this skill yet",""); return; }
+    var q=pool[Math.floor(Math.random()*pool.length)];
+    state.session={mode:"check",skill:k||q.skill,sec:q.sec,queue:[q.id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+    state.screen="session"; save(); render();
+  },
   quickClimb:function(){
     if(FLAGS.QUICK_MIX!==false && window.CLIMB_VARIETY){
       var ids=CLIMB_VARIETY.quickIds(Q, SKILLS, state.mastery, 5);
