@@ -30,4 +30,5 @@ jobs:
           node scripts/test-copy.mjs
           node scripts/test-mathfmt.mjs
           node scripts/test-render.mjs
+          node scripts/test-guest-profile.mjs
           node scripts/check-content-version.mjs

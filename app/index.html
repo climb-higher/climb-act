@@ -2010,12 +2010,31 @@ var ACTIONS={
   cancelEdit:function(){ state.edit=null; state.screen="profile"; render(); },
   saveProfile:function(){ captureEditForm(); var e=state.edit||{};
     e.name=(e.name||"").trim();
-    var uname=(e.username||"").trim()||state.profile.username;
+    var uname=(e.username||"").trim()||state.profile.username||"guest";
+    if(!/^[A-Za-z0-9_.]{2,20}$/.test(uname)){
+      toast("⚠️","Couldn't save","Username can use letters, numbers, . and _ (2–20 characters).");
+      render(); return;
+    }
+    e.username=uname;
+    // A guest has no account row. Saving the name here is the whole profile.
+    if(isGuest() || !curAcct()){
+      delete e.email; delete e.phone;
+      state.profile=Object.assign({}, state.profile, e);
+      state.edit=null; state.screen="profile";
+      var wrote=save();
+      render();
+      if(wrote && wrote.err) toast("⚠️","Saved for this tab only", wrote.err);
+      else toast("✅","Profile saved","Saved on this device. No account is signed in, so this name stays in this browser.");
+      return;
+    }
     var r=updateAccount({username:uname, name:e.name, email:e.email, phone:e.phone});
     if(r.err){ toast("⚠️","Couldn't save",r.err); render(); return; }   // stay on the edit screen
     e.username=r.username; delete e.email; delete e.phone;              // contact lives on the account, not the game profile
-    state.profile=Object.assign(state.profile,e); state.edit=null; state.screen="profile"; save(); render();
-    toast("✅","Profile saved","Your changes are in."); },
+    state.profile=Object.assign(state.profile,e); state.edit=null; state.screen="profile";
+    var wroteAcct=save();
+    render();
+    if(wroteAcct && wroteAcct.err) toast("⚠️","Saved for this tab only", wroteAcct.err);
+    else toast("✅","Profile saved","Your changes are in."); },
   openLesson:function(sk){ state.navSkill=sk; state.screen="lesson"; save(); render(); },
   practiceModule:function(sk){ startSession({mode:"module",skill:sk,size:Math.min(10,(QBY[sk]||[]).length)||1}); },
   genSec:function(sec){ state.genSetup.sec=sec; var l=genSkillsFor(sec); if(l.indexOf(state.genSetup.skill)<0)state.genSetup.skill=l[0]||""; save(); render(); },
