@@ -495,8 +495,12 @@ function mval(k){ var v=state.mastery[k]; return (typeof v==="number"&&!isNaN(v)
 
 /* ---------- Persistence ---------- */
 var mem={};   // in-memory fallback when localStorage is unavailable (keyed by storage key)
+var saveError="";
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return (k in mem)?mem[k]:null; } }
-function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){ mem[k]=v; } }
+function lsSet(k,v){
+  try{ localStorage.setItem(k,v); return true; }
+  catch(e){ mem[k]=v; saveError="This browser refused to store data. Changes last only until you close the tab."; return false; }
+}
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){ delete mem[k]; } }
 
 /* ---------- Accounts / auth ----------
@@ -567,7 +571,11 @@ function updateAccount(f){   // edit the signed-in account's contact info (valid
 
 var KEY_LEGACY="ascend_act_v1";
 function curKey(){ return SESSION.uid ? ("ascend_act_u_"+SESSION.uid) : KEY_LEGACY; }
-function save(){ lsSet(curKey(), JSON.stringify(state)); }
+function save(){
+  var ok=lsSet(curKey(), JSON.stringify(state));
+  if(ok) saveError="";
+  return ok ? {ok:true} : {ok:false, err:saveError};
+}
 function load(){
   var raw=lsGet(curKey());
   if(!raw && SESSION.uid && SESSION.uid!=="guest"){
@@ -592,8 +600,27 @@ if(CLOUD.supabaseUrl && CLOUD.supabaseAnonKey && window.supabase){
 function isGuest(){ return !SESSION.uid || SESSION.uid==="guest"; }
 function guestOpenOnHome(){
   if(!isGuest() || !state) return;
-  var stay={session:1,test:1,summary:1,testresults:1};
+  var stay={session:1,test:1,summary:1,testresults:1,device:1};
   if(!stay[state.screen]) state.screen="home";
+}
+function deviceGate(){
+  if(FLAGS.GUEST_DEVICE===false || !isGuest() || !state) return;
+  try{ if(sessionStorage.getItem("climb_act_device_ok")==="1") return; }catch(e){ return; }
+  var name=state.profile && state.profile.name;
+  var named=!!(name && name!=="Climber");
+  var used=!!(state.stats && state.stats.totalQ>0);
+  if(named || used) state.screen="device";
+}
+function viewDevice(){
+  var name=(state.profile && state.profile.name) || "the last student";
+  return '<div class="pad stack center" style="min-height:90vh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;justify-content:center">'
+    +'<div class="eyebrow" style="color:var(--sun1)">Shared device</div>'
+    +'<h1>Whose climb is this?</h1>'
+    +'<p class="muted">This browser already has practice for <b style="color:var(--text)">'+esc(name)+'</b>. On a shared computer, start fresh so the next student does not keep that progress.</p>'
+    +(saveError?'<div class="card" role="alert"><b>Not saved.</b><div class="tiny">'+esc(saveError)+'</div></div>':'')
+    +'<button class="btn" data-act="continueDevice">Continue as '+esc(name)+'</button>'
+    +'<button class="btn ghost" data-act="newStudentHere">I am a new student</button>'
+    +'</div>';
 }
 function cloudReady(){ return !!supabaseClient; }
 
@@ -629,12 +656,16 @@ function saveCloud(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(function(){
     supabaseClient.from("student_progress").upsert({user_id:SESSION.uid, state:state, updated_at:new Date().toISOString()}).then(function(r){
-      if(r.error) console.warn("Progress sync failed",r.error.message);
+      if(r.error){
+        saveError="Progress could not sync. It is still saved on this device.";
+        console.warn("Progress sync failed", r.error.message);
+        if(!state.syncWarned){ state.syncWarned=true; toast("⚠️","Sync didn't finish", saveError); }
+      } else if(state) state.syncWarned=false;
     });
   },350);
 }
 var saveLocal=save;
-save=function(){ saveLocal(); saveCloud(); };
+save=function(){ var result=saveLocal(); saveCloud(); return result; };
 function loadCloudProgress(){
   if(!cloudReady() || !SESSION.uid) return Promise.resolve();
   return supabaseClient.from("student_progress").select("state").eq("user_id",SESSION.uid).maybeSingle().then(function(r){
@@ -662,8 +693,9 @@ function startGuest(){
     initMastery(state);
   }
   guestOpenOnHome();
+  deviceGate();
   applyChrome(); save(); render();
-  toast("⛰️","You're in","Progress is saved on this device only.");
+  if(state.screen!=="device") toast("⛰️","You're in","Progress is saved on this device only.");
 }
 
 /* ---------- Helpers ---------- */
@@ -817,7 +849,10 @@ function resourcesCard(afterTest){
     +'<p class="tiny muted" style="margin-top:8px">FAFSA typically opens October 1.</p>'
     +'</div>';
 }
-function chrome(body, tab){ return siteHeader(tab)+'<div class="container">'+body+'</div>'+siteFooter(); }
+function chrome(body, tab){
+  var warn=saveError?'<div class="card" role="alert" style="margin:12px 16px 0"><b>Not saved.</b><div class="tiny">'+esc(saveError)+'</div></div>':'';
+  return siteHeader(tab)+'<div class="container">'+warn+body+'</div>'+siteFooter();
+}
 function siteHeader(tab){
   var L=levelFromXp(state.xp);
   var items=[["home","Climb"],["learn","Learn"],["progress","Progress"],["generate","Quiz Lab"],["friends","Friends"],["tutor","Study guide"],["profile","Dashboard"]];
@@ -1948,7 +1983,24 @@ var ACTIONS={
     state.profile.name="Climber";
     state.profile.username="guest";
     initMastery(state);
-    save(); render();
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    var wrote=save(); render();
+    if(wrote && wrote.err) toast("⚠️","Couldn't clear the saved climb", wrote.err);
+  },
+  continueDevice:function(){
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    state.screen="home"; save(); render();
+  },
+  newStudentHere:function(){
+    try{ sessionStorage.setItem("climb_act_device_ok","1"); }catch(e){}
+    state=defaultState();
+    state.screen="home";
+    state.profile.name="Climber";
+    state.profile.username="guest";
+    initMastery(state);
+    var wrote=save(); render();
+    if(wrote && wrote.err) toast("⚠️","Couldn't clear the saved climb", wrote.err);
+    else toast("⛰️","Fresh climb","The previous progress on this device was cleared.");
   },
   authMode:function(m){ authMode=m; authErr=""; authVals={}; render(); },
   startGuest:function(){ startGuest(); },
@@ -2154,7 +2206,8 @@ function viewAuth(){
 function render(){
   if(!SESSION.uid){ app.innerHTML=viewAuth(); return; }
   var s=state.screen, html;
-  if(s==="onboarding") html=viewOnboarding();
+  if(s==="device") html=viewDevice();
+  else if(s==="onboarding") html=viewOnboarding();
   else if(s==="home") html=chrome(viewHome(),"home");
   else if(s==="session") html=viewSession();
   else if(s==="summary") html=viewSummary();
@@ -2218,6 +2271,7 @@ function bootUser(){
     if(!state.friendsSeedCleared){ state.friends=(state.friends||[]).filter(function(f){ return ["summit_sam","ava_climbs","maxpeak"].indexOf(f.u)<0; }); state.friendsSeedCleared=true; }
     guestOpenOnHome(); }
   else { state=defaultState(); state.screen="home"; var acct=curAcct(); if(acct){ if(acct.username)state.profile.username=acct.username; if(acct.name)state.profile.name=acct.name; } initMastery(state); }
+  deviceGate();
   applyChrome(); render();
 }
 if(cloudReady()){

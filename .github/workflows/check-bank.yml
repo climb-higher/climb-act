@@ -31,4 +31,5 @@ jobs:
           node scripts/test-mathfmt.mjs
           node scripts/test-render.mjs
           node scripts/test-guest-profile.mjs
+          node scripts/test-guest-device.mjs
           node scripts/check-content-version.mjs

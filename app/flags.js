@@ -10,5 +10,7 @@ window.CLIMB_FLAGS = window.CLIMB_FLAGS || {
   QUARANTINE: true,
   STUDY_GUIDE_V2: true,
   // Previous, flag, and the review grid are not built. Leave this off.
-  TEST_NAV: false
+  TEST_NAV: false,
+  // Ask before a shared browser keeps the last guest's climb.
+  GUEST_DEVICE: true
 };
