@@ -719,7 +719,7 @@ function mathfmt(t){
   var kept=[];
   function keep(s){ kept.push(s); return "\u0002M"+String(kept.length-1)+"\u0002"; }
   t=t.replace(/\\\$/g, function(){ return keep("$"); });
-  t=t.replace(/\$(?=\d[\d,]*(?:\.\d{2})?(?![A-Za-z\\^_=+\-*\/]))/g, function(){ return keep("$"); });
+  t=t.replace(/\$(?=\d[\d,]*(?:\.\d{2})?(?!\d)(?![\s]*[\\^_=+\-*\/])(?![A-Za-z]))/g, function(){ return keep("$"); });
   t=t.replace(/\$\$?/g,"").replace(/\\\(/g,"").replace(/\\\)/g,"").replace(/\\\[/g,"").replace(/\\\]/g,"").replace(/\\displaystyle/g,"");
   t=mfCmd(t,"text"); t=mfCmd(t,"mathrm"); t=mfCmd(t,"mathbf"); t=mfCmd(t,"mathit"); t=mfCmd(t,"mathsf"); t=mfCmd(t,"operatorname"); t=mfCmd(t,"overline");
   t=mfFrac(t); t=mfSqrt(t);

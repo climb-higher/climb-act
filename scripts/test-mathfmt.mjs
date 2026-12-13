@@ -27,6 +27,11 @@ if (!algebra.includes("2x + 3 = 11")) fail("the equation was damaged: " + algebr
 const powers = ctx.mathfmt("$3^2 + 4^2 = 5^2$");
 if (powers.includes("$")) fail("a squared equation kept a dollar sign: " + powers);
 if (!powers.includes("<sup>2</sup>")) fail("the squared equation was not formatted: " + powers);
+const spaced = ctx.mathfmt("Compute $3 + 4 = 7$.");
+if (spaced.includes("$")) fail("a spaced equation kept a dollar sign: " + spaced);
+if (!spaced.includes("3 + 4 = 7")) fail("the spaced equation was damaged: " + spaced);
+const minus = ctx.mathfmt("Compute $12 - 5 = 7$.");
+if (minus.includes("$")) fail("a spaced subtraction kept a dollar sign: " + minus);
 const escaped = ctx.mathfmt("The cost is \\$12.");
 if (!escaped.includes("$12")) fail("an escaped dollar was dropped: " + escaped);
 console.log("mathfmt ok");
