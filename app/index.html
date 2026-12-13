@@ -1129,6 +1129,34 @@ function viewFeedback(q){
     +'<div class="stem">'+nl(q.stem)+'</div>'
     +opts+fb
     +'<button class="btn" data-act="nextQ">'+(last?"See summary →":"Continue →")+'</button>'
+    +(FLAGS.ITEM_REPORT===false?'':'<button class="btn ghost small" data-act="reportItem" data-arg="'+esc(q.id)+'">Report this question</button>')
+    +'</div>';
+}
+function snapQ(q){
+  return {id:q.id, sec:q.sec, skill:q.skill, type:q.type||"mc", stem:q.stem, passage:q.passage||"", options:q.options||[], correct:q.correct, exp:q.exp||"", diff:q.diff||3, gen:true};
+}
+function noteSeen(q){
+  if(FLAGS.BREADTH_TRACK===false || !q || !q.skill || q.gen) return;
+  state.seen=state.seen||{};
+  var b=state.seen[q.skill]||(state.seen[q.skill]={passages:{}, structures:{}});
+  if(q.passageId) b.passages[q.passageId]=1;
+  else if(q.passage && String(q.passage).length>80) b.passages["p"+hashStr(q.passage)]=1;
+  var words=String(q.stem||"").toLowerCase().replace(/[^a-z0-9\s]/g," ").split(/\s+/).filter(Boolean).slice(0,6).join(" ");
+  if(words) b.structures[(q.rc||q.skill)+" "+words]=1;
+}
+function loadReports(){
+  try{ var a=JSON.parse(lsGet("climb_act_reports")||"[]"); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function viewReports(){
+  var list=loadReports();
+  var rows=list.length?list.slice().reverse().map(function(r){
+    return '<div class="card stack"><div class="tiny muted">'+esc(r.at||"")+' · '+esc(r.id||"")+'</div><p>'+esc(r.note||"")+'</p></div>';
+  }).join(""):'<div class="card"><p class="muted">No reports yet. Use Report this question after a drill item that looks wrong.</p></div>';
+  return '<div class="pad stack"><span class="link" data-act="go" data-arg="profile">← Dashboard</span>'
+    +'<h2>Question reports</h2>'
+    +'<p class="muted tiny">A report stays on this device. Export the file and send it to the person who maintains the question bank. A correction ships in an update, and the app asks returning students to reload so the cached copy is replaced.</p>'
+    +rows
+    +'<button class="btn" data-act="exportReports">Export reports and progress</button>'
     +'</div>';
 }
 var PRAISE=["Nailed it!","Clean climb!","Sharp!","Onward and up!","Solid foothold!","Nice pace!"];
@@ -1143,8 +1171,14 @@ function gradeAnswer(given){
     state.mastery[q.skill]=clamp(mval(q.skill)+ (q.diff>=4?9:7), 0,100);
   } else { s.combo=0; gain=2;
     state.mastery[q.skill]=clamp(mval(q.skill)-5,0,100);
-    if(!q.gen && !state.missed.some(function(m){return m.id===q.id;})) state.missed.unshift({id:q.id,when:Date.now()});
+    if(!state.missed.some(function(m){return m.id===q.id;})){
+      var row={id:q.id,when:Date.now()};
+      if(q.gen) row.snap=snapQ(q);
+      state.missed.unshift(row);
+      if(state.missed.length>40) state.missed.length=40;
+    }
   }
+  noteSeen(q);
   s.xp+=gain; grantXP(gain);
   s.results.push({id:q.id,correct:correct,given:given,xp:gain});
   // stats
@@ -1314,8 +1348,8 @@ function viewReview(){
   var out='<div class="pad stack"><div class="between"><h2>📓 Review</h2><span class="muted tiny">'+state.missed.length+' to review</span></div>'
     +'<p class="muted tiny">Questions you missed, with the correct answer and why. Master them to clear them.</p>';
   state.missed.forEach(function(m){
-    var q=findQ(m.id);
-    if(!q || !itemAllowed(q,"review")){
+    var q=findQ(m.id) || m.snap;
+    if(!q || (m.snap ? false : !itemAllowed(q,"review"))){
       out+='<div class="card stack"><p class="muted tiny">A saved item was removed from practice.</p>'
         +'<button class="btn ghost small" data-act="clearMiss" data-arg="'+esc(m.id)+'">Dismiss</button></div>';
       return;
@@ -1323,7 +1357,7 @@ function viewReview(){
     var ansTxt = q.type==="grid" ? q.correct : (q.options.find(function(o){return o.k===q.correct;})||{}).t;
     var reviewNote = q.status==="review-only" ? '<div class="tiny muted">Review only. This story is not used in new drills or timing practice.</div>' : '';
     out+='<div class="card stack">'
-      +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+SKILLS[q.skill].name+'</div>'
+      +'<div class="tiny" style="color:var(--sun1);font-weight:700">'+esc((SKILLS[q.skill]&&SKILLS[q.skill].name)||q.skill||"Question")+'</div>'
       +reviewNote
       +passageHtml(q)
       +'<div style="font-weight:600">'+nl(q.stem)+'</div>'
@@ -1535,6 +1569,7 @@ function viewProfile(){
     +'<button class="btn ghost small" data-act="signOut">Log out'+(curAcct()?' · @'+esc(curAcct().username):'')+'</button>'
     +'<button class="btn ghost small" data-act="resetAll">Reset all progress</button>'
     +'<button class="btn ghost small" data-act="newStudent">New student on this device</button>'
+    +(FLAGS.ITEM_REPORT===false?'':'<button class="btn ghost small" data-act="go" data-arg="reports">Question reports</button>')
     +(cloudReady()
       ? '<div class="badge-note">Your account and climb progress sync securely across devices. We never store your password in this app.</div>'
       : '<div class="badge-note">Progress is saved on this device only.</div>')
@@ -1726,6 +1761,7 @@ function testNext(){
   t.answers.push({id:q.id,given:given,correct:correct,sec:q.sec});
   applyTestScoring(q,correct);
   if(!correct && !state.missed.some(function(m){return m.id===q.id;})) state.missed.unshift({id:q.id,when:Date.now()});
+  noteSeen(q);
   t.selected=null; t.qi++;
   recordUsage("answer");
   if(t.qi<t.queue.length){ save(); render(); return; }
@@ -1967,6 +2003,8 @@ function viewLesson(){   // combined module page: lesson + practice entry
   var k=state.navSkill, sk=SKILLS[k], L=lessonFor(k);
   if(!sk||!L) return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span><div class="card center"><p class="muted">Module not found.</p></div></div>';
   var cnt=(QBY[k]||[]).length, glow=(sk.sec==="math"?"rgba(92,200,255,.16)":"rgba(255,107,160,.16)"), mastered=!!(state.mastered&&state.mastered[k]);
+  var seen=state.seen&&state.seen[k];
+  var seenLine=seen?'<div class="tiny muted" style="margin-top:6px">In this skill you have seen '+Object.keys(seen.passages||{}).length+' passage unit'+(Object.keys(seen.passages||{}).length===1?'':'s')+' and '+Object.keys(seen.structures||{}).length+' question structure'+(Object.keys(seen.structures||{}).length===1?'':'s')+'.</div>':'';
   var body=L.blocks.map(function(b){
     var h=b.h?'<div class="dom-label" style="color:var(--sun1);margin-top:12px">'+esc(b.h)+'</div>':'';
     if(b.list) return h+'<ul class="lesson-ul">'+b.list.map(function(x){return '<li>'+nl(x)+'</li>';}).join("")+'</ul>';
@@ -1974,7 +2012,7 @@ function viewLesson(){   // combined module page: lesson + practice entry
   }).join("");
   return '<div class="pad stack"><span class="link" data-act="go" data-arg="learn">← All modules</span>'
     +'<div class="row" style="gap:13px;align-items:center"><div class="mico" style="width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;flex-shrink:0;background:'+glow+'">'+sk.ico+'</div>'
-      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div></div></div>'
+      +'<div><h2 style="margin:0">'+esc(sk.name)+'</h2><div class="muted tiny">'+esc(sk.dom)+' · '+qCount(cnt)+' available</div>'+seenLine+'</div></div>'
     +'<div class="card soft">'+(mastered
         ? '<div class="between"><span style="color:var(--good);font-weight:700">🏅 Mastered</span><span class="muted tiny">Bar filled to 100% in Progress</span></div>'
         : (cnt<10
@@ -2136,7 +2174,46 @@ var ACTIONS={
   quitSession:function(){ stopTimer(); state.session=null; state.screen="home"; save(); render(); },
   askTutorQ:function(){ var q=curQ(); state.tutor.push({who:"me",text:"Explain this question"});
     state.tutor.push({who:"bot",text:"On this <b>"+esc(SKILLS[q.skill].name)+"</b> item: "+nl(q.exp)}); state.screen="tutor"; save(); render(); },
-  retryOne:function(id){ var q=findQ(id); if(!itemAllowed(q,"retry")) return; state.session={mode:"retry",queue:[id],i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()}; state.screen="session"; save(); render(); recordUsage("start"); },
+  retryOne:function(id){
+    var saved=(state.missed||[]).filter(function(m){ return m.id===id && m.snap; })[0];
+    var q=findQ(id) || (saved && saved.snap);
+    if(!q) return;
+    if(!saved && !itemAllowed(q,"retry")) return;
+    var genMap=null;
+    if(saved && saved.snap){ genMap={}; genMap[id]=saved.snap; }
+    state.session={mode:"retry",queue:[id],genMap:genMap,i:0,answered:false,selected:null,correct:0,xp:0,combo:0,results:[],timed:false,start:Date.now()};
+    state.screen="session"; save(); render(); recordUsage("start");
+  },
+  reportItem:function(id){
+    if(FLAGS.ITEM_REPORT===false) return;
+    var q=findQ(id);
+    var note=window.prompt("What looks wrong with this question? A typo, a missing figure, or two defensible answers all help.");
+    if(note==null) return;
+    note=String(note).trim().slice(0,500);
+    if(!note){ toast("📝","Report not saved","Add a short note so someone can find the problem."); return; }
+    var list=loadReports();
+    list.push({id:id, note:note, at:new Date().toISOString(), skill:q&&q.skill});
+    if(!lsSet("climb_act_reports", JSON.stringify(list))){
+      toast("⚠️","Couldn't save the report", saveError||"This browser refused to store it.");
+      return;
+    }
+    toast("📝","Report saved","It stays on this device. Export it from Question reports.");
+  },
+  exportReports:function(){
+    var payload={
+      exported:new Date().toISOString(),
+      reports:loadReports(),
+      mastery:state.mastery||{},
+      seen:state.seen||{},
+      missed:(state.missed||[]).map(function(m){ return {id:m.id, when:m.when, generated:!!m.snap}; })
+    };
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="climb-act-reports.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("📄","Export started","The file does not include an email address.");
+  },
   clearMiss:function(id){ state.missed=state.missed.filter(function(m){return m.id!==id;}); save(); render(); },
   addFriend:function(){ var u=(val("friendInput")||"").trim().replace(/^@/,""); if(!u)return;
     if(u.toLowerCase()===(state.profile.username||"").toLowerCase()){ toast("🙂","That's you!","Add a friend's username."); return; }
@@ -2267,6 +2344,7 @@ function render(){
   else if(s==="friends") html=FLAGS.FRIENDS?chrome(viewFriends(),"friends"):chrome(viewHome(),"home");
   else if(s==="tutor") html=chrome(viewTutor(),"tutor");
   else if(s==="profile") html=chrome(viewProfile(),"profile");
+  else if(s==="reports") html=chrome(viewReports(),"profile");
   else if(s==="editprofile") html=chrome(viewEditProfile(),"profile");
   else if(s==="accounts") html=chrome(viewAccounts(),"profile");
   else if(s==="friendprofile") html=FLAGS.FRIENDS?chrome(viewFriendProfile(),"friends"):chrome(viewHome(),"home");
