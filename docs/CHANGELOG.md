@@ -55,6 +55,8 @@ Second independent review fixes. The review is `docs/content-v2/reviews/neon-rev
 | `9c53c55` | A quick climb skips an empty section and rotates inside the weakest skill |
 | `6f9d1f5` | The park map's supporting sentence says the first weekend |
 | `3118e53` | Enter or Space on an account link focuses the sign-in or username field |
+| `6d21706` | Cache version `2026.12.13.3` |
+| `d734e99` | The second independent review, saved as it was attached |
 
 `CONTENT_VERSION` is `2026.12.13.3` so a browser that cached `2026.12.13.2` loads this shell. The Later Bell stays out of the four-passage Reading form because that form keeps four genres and one paired passage. The deferred passage-length, second geology excerpt, and new Math batch notes in the first fix log are unchanged.
 
