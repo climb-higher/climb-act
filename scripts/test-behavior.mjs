@@ -1,7 +1,7 @@
 /**
  * Behavior tests for the December 13 fixes. Each one drives the app.
  */
-import { bootApp, click, htmlOf, key } from "./dom-harness.mjs";
+import { bootApp, click, flush, htmlOf, key } from "./dom-harness.mjs";
 import { loadBank } from "./load-bank.mjs";
 
 function fail(msg) {
@@ -206,3 +206,17 @@ if (!card.includes("The generated stem is unclear")) fail("the report note was n
 if (!card.includes(madeText.slice(0, 24))) fail("the report card omitted the generated stem");
 if (!card.includes(bank.skills["lin-eq"].name)) fail("the report card omitted the generated skill");
 console.log("behavior: a generated-question report keeps its skill and stem");
+
+const files = bootApp();
+files.store.climb_act_reports = JSON.stringify([{ id: "sample-item", note: "typo in the stem", at: "then", skill: "lin-eq", stem: "A sample stem about a line" }]);
+click(files.app, "go", "profile");
+click(files.app, "go", "reports");
+if (!htmlOf(files.app).includes("typo in the stem")) fail("a saved report did not appear");
+click(files.app, "exportReports");
+flush(files.timers);
+if (!files.sandbox._revoked) fail("the export left the file address allocated");
+click(files.app, "clearReports");
+const afterClear = htmlOf(files.app);
+if (!afterClear.includes("No reports yet")) fail("Clear reports did not empty the list");
+if (afterClear.includes("typo in the stem")) fail("Clear reports left the old note on screen");
+console.log("behavior: exporting a report releases the file address, and Clear reports empties the list");

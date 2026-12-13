@@ -34,5 +34,6 @@ jobs:
           node scripts/test-guest-device.mjs
           node scripts/test-a11y.mjs
           node scripts/test-reports.mjs
+          node scripts/test-behavior.mjs
           node scripts/near-duplicates.mjs
           node scripts/check-content-version.mjs

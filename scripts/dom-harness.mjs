@@ -80,7 +80,9 @@ function makeEl(tag, attrs) {
       this.children = this.children.filter((node) => node !== child);
       child.parentNode = null;
       return child;
-    }
+    },
+    remove() { if (this.parentNode) this.parentNode.removeChild(this); },
+    click() {}
   };
   return el;
 }
@@ -265,6 +267,11 @@ export function click(app, act, arg) {
 export function key(app, el, name) {
   el.focus();
   app.dispatch("keydown", { key: name, target: el, preventDefault() {} });
+}
+
+export function flush(timers) {
+  const queued = timers.splice(0, timers.length);
+  queued.forEach((fn) => fn());
 }
 
 export function htmlOf(app) {

@@ -1167,6 +1167,7 @@ function viewReports(){
     +'<p class="muted tiny">A report stays on this device. Export the file and send it to the person who maintains the question bank. A correction ships in an update, and the app asks returning students to reload so the cached copy is replaced.</p>'
     +rows
     +'<button class="btn" data-act="exportReports">Export reports and progress</button>'
+    +(list.length?'<button class="btn ghost" data-act="clearReports">Clear reports</button>':'')
     +'</div>';
 }
 var PRAISE=["Nailed it!","Clean climb!","Sharp!","Onward and up!","Solid foothold!","Nice pace!"];
@@ -2268,6 +2269,12 @@ var ACTIONS={
     }
     toast("📝","Report saved","It stays on this device. Export it from Question reports.");
   },
+  clearReports:function(){
+    if(FLAGS.ITEM_REPORT===false) return;
+    if(!confirm("Clear every question report saved on this device?")) return;
+    lsDel("climb_act_reports");
+    render();
+  },
   exportReports:function(){
     if(FLAGS.ITEM_REPORT===false) return;
     var payload={
@@ -2282,6 +2289,7 @@ var ACTIONS={
     a.href=URL.createObjectURL(blob);
     a.download="climb-act-reports.json";
     document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ try{ URL.revokeObjectURL(a.href); }catch(e){} }, 1000);
     toast("📄","Export started","The file does not include an email address.");
   },
   clearMiss:function(id){ state.missed=state.missed.filter(function(m){return m.id!==id;}); save(); render(); },
