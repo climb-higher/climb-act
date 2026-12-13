@@ -60,4 +60,6 @@ Second independent review fixes. The review is `docs/content-v2/reviews/neon-rev
 
 `CONTENT_VERSION` is `2026.12.13.3` so a browser that cached `2026.12.13.2` loads this shell. The Later Bell stays out of the four-passage Reading form because that form keeps four genres and one paired passage. The deferred passage-length, second geology excerpt, and new Math batch notes in the first fix log are unchanged.
 
+This release passed three independent reviews. The third review is `docs/content-v2/reviews/neon-review-3.md`. Its verdict is MERGE-READY on `c957523`.
+
 Not in this changelog because they were already true on main after PR #1: honest enabled counts, scoring every question shown, `SCALED_SCORE` off, the quarantine filter, the December 11 Reading and English starter, the Sources page, and Friends hidden (`FRIENDS` false). The study guide was already limited to timing, pacing, scoring, and a short skill list.
