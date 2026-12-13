@@ -366,7 +366,7 @@ export const readingItems = [
       "the average of all four schools together.",
       "large enough that one semester cannot contain it."
     ],
-    exp: "The staff report calls the three-point rise modest next to the drop in absences. The word is about size, not about shyness, a four-school average, or a result too big to believe." }),
+    exp: "The staff report calls the three-point rise modest next to the drop in absences. The word is about that comparison, not about a rise smaller than the staff hoped to publish, a four-school average, or a result too big to believe." }),
   mc({ passageId: ssc, id: ssc + "-q6", order: 6, skill: "purpose-pov", rc: "CAS", correct: "C",
     stem: "The survey result about after-school jobs is included mainly to",
     choices: [
@@ -733,7 +733,7 @@ export const readingItems = [
       "show that the dune toe itself moved between the four noons.",
       "replace the group's written conclusion with a new one."
     ],
-    exp: "Each row pairs a predicted height with a distance. Wind is absent from the table. Light is the reason they chose noon, not a result in the rows. The conclusion is written after the table and is not replaced by it." }),
+    exp: "Each row pairs a predicted height with a distance. The table does not list wind speeds, does not show the dune toe moving, and does not replace the written conclusion." }),
   mc({ passageId: beach, id: beach + "-q8", order: 8, skill: "arguments", rc: "IKI", diff: 4, correct: "A",
     stem: "Which claim is supported by the table, and not only by a guess about wind?",
     choices: [
