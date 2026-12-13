@@ -128,10 +128,16 @@ const signIn = authLink("signin");
 if (!signIn) fail("the signed-out screen had no account link");
 key(auth.app, signIn, "Enter");
 if (!htmlOf(auth.app).includes("Welcome back.")) fail("Enter on the account link did not open sign-in");
+if (!auth.document.activeElement || auth.document.activeElement.id !== "au_id") {
+  fail("sign-in did not focus the account field");
+}
 const create = authLink("signup");
 key(auth.app, create, " ");
 if (!htmlOf(auth.app).includes("Create an account on this copy.")) fail("Space on the account link did not open sign-up");
-console.log("behavior: Enter and Space activate the account links");
+if (!auth.document.activeElement || auth.document.activeElement.id !== "au_user") {
+  fail("sign-up did not focus the username field");
+}
+console.log("behavior: Enter and Space activate the account links and focus the form");
 
 function focusedControl(document) {
   const el = document.activeElement;

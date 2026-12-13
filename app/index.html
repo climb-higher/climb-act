@@ -2425,7 +2425,18 @@ function settleFocus(){
   }
 }
 function render(){
-  if(!SESSION.uid){ app.innerHTML=viewAuth(); prepA11y(); return; }
+  if(!SESSION.uid){
+    app.innerHTML=viewAuth();
+    prepA11y();
+    if(FLAGS.A11Y_V2!==false){
+      var authTarget=document.getElementById("au_id")||document.getElementById("au_user")||app.querySelector("h1");
+      if(authTarget){
+        if(authTarget.tabIndex<0) authTarget.setAttribute("tabindex","-1");
+        try{ authTarget.focus(); }catch(e){}
+      }
+    }
+    return;
+  }
   var s=state.screen, html;
   if(s==="device") html=viewDevice();
   else if(s==="onboarding") html=viewOnboarding();

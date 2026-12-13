@@ -163,11 +163,11 @@ function rebuild(host, html) {
   host.children = parseChildren(html);
   host.children.forEach((child) => { child.parent = host; });
   host._html = html;
+  current.byId = {};
   const all = [];
-  indexTree(host, all);
-  if (host.id) current.byId[host.id] = host;
+  indexTree(current.body || host, all);
   for (const node of all) if (node.id) current.byId[node.id] = node;
-  if (current.activeElement && current.activeElement !== current.body && !host.contains(current.activeElement)) {
+  if (current.activeElement && current.activeElement !== current.body && !(current.body && current.body.contains(current.activeElement))) {
     current.activeElement = current.body;
   }
 }
