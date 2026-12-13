@@ -43,4 +43,19 @@ Independent review fixes, still on `cursor/content-v2-2026-12-13-7ffb`. The revi
 
 `420cbd8` kept a dollar sign on any `$` followed by a digit. The math-format fix in this review narrows that so `$2x + 3 = 11$` is an equation and `$56.00` stays money. `CONTENT_VERSION` is `2026.12.13.2` so a browser that cached the first December 13 shell loads this one.
 
+Second independent review fixes. The review is `docs/content-v2/reviews/neon-review-2.md`. The finding map is `docs/content-v2/reviews/fix-log-2.md`.
+
+| Commit | What changed |
+| --- | --- |
+| `4409f5e` | The park map's shed sentence is now a path sentence, and the comma-splice choice is different from NO CHANGE |
+| `88e0312` | The Friday phrase, including both commas, is inside the underline, and the explanation matches the four results |
+| `e82f34c` | The bank check fails an English item whose choices print the same sentence, or doubled punctuation, after NO CHANGE is expanded |
+| `b339a8c` | The bell-time and beach-table explanations describe the choices that are on the page |
+| `166e122` | A spaced equation such as `$3 + 4 = 7$` loses its dollar signs. `$56.00` before a word stays money |
+| `9c53c55` | A quick climb skips an empty section and rotates inside the weakest skill |
+| `6f9d1f5` | The park map's supporting sentence says the first weekend |
+| `3118e53` | Enter or Space on an account link focuses the sign-in or username field |
+
+`CONTENT_VERSION` is `2026.12.13.3` so a browser that cached `2026.12.13.2` loads this shell. The Later Bell stays out of the four-passage Reading form because that form keeps four genres and one paired passage. The deferred passage-length, second geology excerpt, and new Math batch notes in the first fix log are unchanged.
+
 Not in this changelog because they were already true on main after PR #1: honest enabled counts, scoring every question shown, `SCALED_SCORE` off, the quarantine filter, the December 11 Reading and English starter, the Sources page, and Friends hidden (`FRIENDS` false). The study guide was already limited to timing, pacing, scoring, and a short skill list.
