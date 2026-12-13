@@ -91,16 +91,21 @@
         if (x.q.skill !== y.q.skill) return x.q.skill < y.q.skill ? -1 : 1;
         return x.q.id < y.q.id ? -1 : 1;
       });
-      return bag[(seed + chosen.length) % bag.length].q;
+      var weakest = bag[0].weak;
+      var tier = [];
+      for (var w = 0; w < bag.length; w++) if (bag[w].weak === weakest) tier.push(bag[w]);
+      return tier[(seed + chosen.length) % tier.length].q;
     }
     var guard = 0;
-    while (chosen.length < size && guard < sections.length * 4) {
-      var q = take(rotated[chosen.length % rotated.length]);
-      if (!q) break;
+    var misses = 0;
+    while (chosen.length < size && misses < sections.length) {
+      var q = take(rotated[guard % rotated.length]);
+      guard++;
+      if (!q) { misses++; continue; }
+      misses = 0;
       chosen.push(q);
       usedSkill[q.skill] = 1;
       if (q.passageId) usedPassage[q.passageId] = 1;
-      guard++;
     }
     return chosen.map(function (q) { return q.id; });
   }

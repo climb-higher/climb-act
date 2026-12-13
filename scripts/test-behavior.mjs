@@ -220,3 +220,28 @@ const afterClear = htmlOf(files.app);
 if (!afterClear.includes("No reports yet")) fail("Clear reports did not empty the list");
 if (afterClear.includes("typo in the stem")) fail("Clear reports left the old note on screen");
 console.log("behavior: exporting a report releases the file address, and Clear reports empties the list");
+
+const variety = bootApp().sandbox.CLIMB_VARIETY;
+const withoutEnglish = [
+  { id: "m1", skill: "slope", sec: "math", stem: "A ramp rises three feet over twelve feet of run." },
+  { id: "r1", skill: "tone", sec: "reading", stem: "The narrator describes the porch lamp as a small moon." },
+  { id: "s1", skill: "oxygen", sec: "science", stem: "The beaker cooled from sixteen degrees to thirteen degrees." }
+];
+const skipped = variety.quickIds(withoutEnglish, {}, {}, 4, {}, 0);
+if (skipped.length < 3 || skipped.indexOf("m1") < 0 || skipped.indexOf("r1") < 0 || skipped.indexOf("s1") < 0) {
+  fail("an empty English section stopped the quick climb: " + skipped.join(","));
+}
+const weakPool = [
+  { id: "w0", skill: "low", sec: "math", stem: "Tile problem zero asks how many blue tiles remain." },
+  { id: "w1", skill: "low", sec: "math", stem: "Tile problem one asks how many red tiles remain." },
+  { id: "w2", skill: "low", sec: "math", stem: "Tile problem two asks how many green tiles remain." },
+  { id: "strong", skill: "high", sec: "math", stem: "A stronger skill asks about the area of a kite." }
+];
+const stayed = {};
+for (let seed = 0; seed < 6; seed++) {
+  const ids = variety.quickIds(weakPool, {}, { low: 0, high: 80 }, 1, {}, seed);
+  stayed[ids[0]] = 1;
+}
+if (stayed.strong) fail("the quick climb left the weakest skill");
+if (!stayed.w0 || !stayed.w1 || !stayed.w2) fail("the weakest skill did not rotate: " + Object.keys(stayed).join(","));
+console.log("behavior: a quick climb skips an empty section and stays on the weakest skill");
