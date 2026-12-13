@@ -2,10 +2,6 @@
 
 Content v2, branch `cursor/content-v2-2026-12-13-7ffb`. Base is `d1c71e967dfc32a1f6aec52eb4cd3c85b07535ec` (PR #1). The tag `pre-content-v2-2026-12-13` points at that commit. Rollback is `docs/content-v2/ROLLBACK.md`.
 
-`70e98af` documents this release, adds the in-app What's new page, and links it from Sources and the footer.
-
-The following commit bumps `app/version.js` to `2026.12.13.1` and adds `content-v2.js`, `variety.js`, and `whats-new.html` to the service-worker cache so a returning browser drops the old shell.
-
 | Commit | What changed | Audit item |
 | --- | --- | --- |
 | `ef7bcd6` | The NAEP note says four held-out items, not three. | PR #1 nit |
@@ -19,6 +15,8 @@ The following commit bumps `app/version.js` to `2026.12.13.1` and adds `content-
 | `7d9021b` | A student can report a question and export that list with progress. The file has no email address. A missed generated question keeps a copy so Review can open it. Each skill records passage units and stem patterns already seen. Flags `ITEM_REPORT`, `BREADTH_TRACK`. | Recommendations 8 and 10 |
 | `9f67c9a` | A quick climb takes five questions from different skills and skips a near-duplicate stem. `scripts/near-duplicates.mjs` reports the one-skill rate and fails if a new item copies another passage. Flag `QUICK_MIX`. | Recommendation 8, content variety |
 | `ff7215f` | Six Reading passage sets and four English passages, plus lessons, one short Science set, and six Math items. English can open a 50-question draft section. A mixed Reading section prefers the newer passages. Six Reading questions stay out of the scored set for an unfamiliar check. Flags `CONTENT_V2`, `PASSAGE_MIX`, `LESSONS_V2`, `HELD_OUT_CHECK`. | Recommendations 7 and 8, content goal, English release gap |
+| `70e98af` | What's new page, changelog, and `docs/content-v2/` (counts, provenance, blind-solve list, rollback, near-duplicate numbers, open questions). | Documentation for this release |
+| `0211977` | `CONTENT_VERSION` is `2026.12.13.1`. The service worker caches `content-v2.js`, `variety.js`, and `whats-new.html` and fetches them network-first. | Returning browsers drop the old shell |
 
 Counts, provenance, the blind-solve list, Khan notes, and near-duplicate numbers are in `docs/content-v2/`.
 
