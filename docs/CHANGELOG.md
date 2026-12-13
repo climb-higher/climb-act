@@ -36,6 +36,9 @@ Independent review fixes, still on `cursor/content-v2-2026-12-13-7ffb`. The revi
 | `e50674d` | The content, report, and shared-device flags match this table's "off" behavior |
 | `7a2e522` | A generated-question report keeps the skill and the stem. The same edit keeps `$56.00` as money and leaves `$2x + 3 = 11$` as an equation |
 | `30a3654` | A regression check for that dollar-sign rule |
+| `f2e7541` | Rollback, provenance, counts, What's new, and Sources match the fixes. Cache version `2026.12.13.2` |
+| `6a3a409` | The independent review, saved as it was attached |
+| `1a93d0a` | The flat-light item no longer has a second defensible reading |
 | `3544f2b` | Export releases the file address, and Clear reports empties the list |
 
 `420cbd8` kept a dollar sign on any `$` followed by a digit. The math-format fix in this review narrows that so `$2x + 3 = 11$` is an equation and `$56.00` stays money. `CONTENT_VERSION` is `2026.12.13.2` so a browser that cached the first December 13 shell loads this one.
